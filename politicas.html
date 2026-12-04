@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
+<meta name="format-detection" content="telephone=no">
+<script>if (window.top !== window.self) { try { window.top.location = window.self.location; } catch (e) { document.documentElement.style.display = "none"; } }</script>
+<meta name="robots" content="index, follow">
+<title>Prisma Políticas e Termos</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE  documento formal e claro, em português simples
+   IDEA   contrato bem diagramado da própria marca
+   PICTURE faixa bordô com o resumo dos três documentos
+   COLOUR preto, creme, verde neon
+   TYPE   DM Serif Display + Manrope
+   LAYOUT abas no topo, texto em uma coluna larga e legível */
+:root{color-scheme:dark;--bg:#0b0b0b;--card:#141414;--ink:#f3ead7;--soft:#bdb4a2;--bord:#f3ead7;--bord2:#050505;--gold:#39ff14;--line:#2a2a2a;--link:#39ff14}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:90px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"DM Serif Display",Georgia,serif;font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
+a{color:var(--link)}
+.pre{background:#ffe9a8;color:#3a2a00;border-radius:4px;padding:0 4px;font-weight:700}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+header{border-bottom:1px solid #222;background:var(--bord2);color:#f3ead7;padding:12px max(5vw,16px);position:sticky;top:0;z-index:5}
+header .w{max-width:960px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
+.logo{font-family:"DM Serif Display",serif;font-size:26px;color:#f3ead7;text-decoration:none}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs a{padding:8px 14px;border-radius:12px;border:1px solid rgba(57,255,20,.4);color:#f3ead7;text-decoration:none;font-weight:600;font-size:14px;white-space:nowrap}
+.tabs a:hover,.tabs a:focus-visible{background:var(--gold);color:#0a0a0a;outline:none}
+.top{background:#f3ead7;color:#0a0a0a;padding:clamp(28px,5vw,56px) max(5vw,16px)}
+.top .w{max-width:960px;margin:0 auto}
+.top h1{font-size:clamp(32px,5vw,48px)}
+.top p{color:#3a3a3a;max-width:44em}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:20px}
+.sum a{display:block;background:#0b0b0b;border:1px solid #0b0b0b;border-radius:16px;padding:14px 16px;color:#f3ead7;text-decoration:none}
+.sum b{display:block;color:var(--gold);font-family:"DM Serif Display",serif;font-weight:400;font-size:22px}
+@media(max-width:700px){.sum{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header>
+  <div class="w">
+    <a class="logo" href="index.html">← Prisma</a>
+    <nav class="tabs" aria-label="Documentos">
+      <a href="#termos">Termos de Uso</a>
+      <a href="#privacidade">Privacidade</a>
+      <a href="#cookies">Cookies</a>
+    </nav>
+  </div>
+</header>
+<section class="top">
+  <div class="w">
+    <h1>Termos de Uso, Privacidade e Cookies</h1>
+    <p>Aqui explicamos as regras do serviço da Prisma e como cuidamos dos seus dados, em linguagem simples. Última atualização: 4 de dezembro de 2026.</p>
+    <div class="sum">
+      <a href="#termos"><b>Termos de Uso</b>Como funcionam o serviço, o teste, os pagamentos e o cancelamento.</a>
+      <a href="#privacidade"><b>Privacidade</b>Quais dados usamos, por quê, com quem compartilhamos e seus direitos pela LGPD.</a>
+      <a href="#cookies"><b>Cookies</b>O que fica salvo no seu navegador quando você visita este site.</a>
+    </div>
+  </div>
+</section>
+
+<style>
+main{max-width:960px;margin:0 auto;padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.doc{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:clamp(20px,4vw,44px);margin-bottom:28px}
+.doc h2{font-size:clamp(28px,4vw,38px);color:#f2f2f2;margin-bottom:6px}
+.doc h3{font-size:22px;margin:28px 0 8px}
+.doc p,.doc li{max-width:68ch}
+.doc ul,.doc ol{padding-left:22px}
+.doc li{margin-bottom:6px}
+.id{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 18px;background:var(--bg);border-radius:14px;padding:16px 18px;margin:14px 0}
+.id dt{font-weight:700}.id dd{margin:0}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0}
+th,td{border-bottom:1px solid var(--line);padding:10px 8px;text-align:left;vertical-align:top}
+th{font-weight:800}
+.lead{color:var(--soft)}
+.back{display:inline-block;margin-top:16px;font-weight:700}
+@media(max-width:600px){.id{grid-template-columns:minmax(0,1fr)}.id dd{margin-bottom:8px}table{font-size:13px}}
+</style>
+<main>
+
+<article class="doc" id="termos">
+  <h2>Termos de Uso</h2>
+  <p class="lead">Ao contratar ou usar o serviço da Prisma, você concorda com estes termos.</p>
+
+  <h3>1. Quem somos</h3>
+  <dl class="id">
+    <dt>Nome</dt><dd>Prisma Soluções Digitais</dd>
+    <dt>Cidade</dt><dd>Ituverava/SP</dd>
+    <dt>WhatsApp</dt><dd>(16) 99425-3489</dd>
+  </dl>
+
+  <h3>2. O que é o serviço</h3>
+  <p>A Prisma monta e mantém um site de pedidos para comércios (lanchonetes, confeitarias, lojas e outros), com cardápio ou catálogo online e painel para a loja acompanhar os pedidos. As funções disponíveis dependem do plano contratado, conforme descrito na página de planos.</p>
+
+  <h3>3. Implantação, teste e contratação</h3>
+  <ul>
+    <li>A implantação (montagem do site e cadastro inicial dos produtos) é gratuita.</li>
+    <li>O cliente tem 30 dias de teste. Durante o teste, pode cancelar sem nenhum custo.</li>
+    <li>Depois do teste, começa a cobrança da mensalidade do plano escolhido, com permanência mínima de 3 meses.</li>
+    <li>Como a contratação é feita a distância, o cliente também tem o direito de arrependimento de 7 dias previsto no art. 49 do Código de Defesa do Consumidor, quando ele se aplicar.</li>
+  </ul>
+
+  <h3>3A. Site próprio (pagamento único)</h3>
+  <ul>
+    <li>No Site próprio, o cliente paga uma única vez pela montagem e não há mensalidade nem permanência mínima.</li>
+    <li>Inclui o cardápio ou catálogo com até 60 produtos, envio do pedido pelo WhatsApp da loja, personalização com nome, logo e cores, e a publicação do site.</li>
+    <li>Não inclui o painel de pedidos, mesa, caixa, estoque e relatórios, que fazem parte dos planos mensais.</li>
+    <li>Ajustes são grátis por 30 dias após a entrega. Depois, cada alteração é cobrada à parte, no valor de R$ 49,90 por alteração.</li>
+    <li>Registro de domínio próprio (por exemplo, nomedaloja.com.br), se desejado, é contratado e pago pelo cliente.</li>
+    <li>O pagamento pode ser à vista ou parcelado, conforme combinado. O direito de arrependimento de 7 dias vale a partir da contratação.</li>
+  </ul>
+
+  <h3>4. Pagamento</h3>
+  <ul>
+    <li>A mensalidade é paga todo mês, na forma combinada na contratação.</li>
+    <li>Em caso de atraso maior que <span class="pre">preencher: número</span> dias, o acesso ao site e ao painel pode ser suspenso até a regularização, com aviso prévio pelo WhatsApp.</li>
+    <li>Mudanças de preço serão avisadas com pelo menos 30 dias de antecedência.</li>
+  </ul>
+
+  <h3>5. Cancelamento</h3>
+  <ul>
+    <li>O pedido de cancelamento pode ser feito pelo WhatsApp, e confirmaremos por escrito.</li>
+    <li>Depois da permanência mínima, o cancelamento pode ser feito a qualquer momento, sem multa.</li>
+    <li>Se o cancelamento ocorrer antes do fim da permanência mínima, <span class="pre">preencher: regra combinada, por exemplo cobrança proporcional das mensalidades restantes</span>.</li>
+    <li>Após o cancelamento, o cliente pode pedir uma cópia dos seus produtos e relatórios em até 30 dias. Depois desse prazo, os dados são apagados, salvo o que a lei obrigar a guardar.</li>
+  </ul>
+
+  <h3>6. Responsabilidades da loja cliente</h3>
+  <ul>
+    <li>Manter corretos os preços, produtos, horários, fotos e informações publicadas.</li>
+    <li>Cumprir as leis aplicáveis à sua atividade, incluindo as regras de defesa do consumidor e a emissão de documentos fiscais.</li>
+    <li>Guardar em segredo a senha do painel e não compartilhar o acesso com pessoas não autorizadas.</li>
+    <li>Usar os dados dos seus clientes só para atender os pedidos e para fins permitidos em lei.</li>
+    <li>Ter os direitos sobre as fotos, marcas e textos que enviar para o site.</li>
+  </ul>
+
+  <h3>7. Responsabilidades da Prisma</h3>
+  <ul>
+    <li>Manter o site e o painel funcionando, com esforço para corrigir falhas o mais rápido possível.</li>
+    <li>Prestar suporte no horário de atendimento divulgado.</li>
+    <li>Proteger os dados conforme a nossa Política de Privacidade.</li>
+  </ul>
+  <p>A Prisma não é parte na venda entre a loja e o consumidor final. Preço, qualidade, entrega e troca dos produtos são de responsabilidade da loja. Podem ocorrer interrupções por manutenção ou por falhas de serviços de terceiros, como internet, hospedagem e meios de pagamento.</p>
+
+  <h3>8. Uso proibido</h3>
+  <p>Não é permitido usar o serviço para vender produtos ilegais, enganar consumidores, enviar mensagens em massa não autorizadas, tentar invadir ou sobrecarregar o sistema, ou copiar o sistema para revenda.</p>
+
+  <h3>9. Propriedade intelectual</h3>
+  <p>O sistema, o painel, o código e a marca Prisma pertencem à Prisma. Os produtos, fotos, logos e textos da loja continuam sendo da loja.</p>
+
+  <h3>10. Alterações e foro</h3>
+  <p>Estes termos podem ser atualizados, e mudanças importantes serão avisadas com antecedência. Fica eleito o foro da comarca de Ituverava/SP, ressalvado o direito do consumidor de propor ação no foro do seu domicílio.</p>
+  <a class="back" href="#">Voltar ao topo</a>
+</article>
+
+<article class="doc" id="privacidade">
+  <h2>Política de Privacidade</h2>
+  <p class="lead">Feita de acordo com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018) e o Marco Civil da Internet (Lei nº 12.965/2014).</p>
+
+  <h3>1. Dois papéis diferentes</h3>
+  <ul>
+    <li><b>Quando você fala com a Prisma</b> (por este site ou pelo WhatsApp para contratar o serviço), a Prisma é a <b>controladora</b> dos seus dados.</li>
+    <li><b>Quando um consumidor faz pedido no site de uma loja cliente</b>, a loja é a controladora e a Prisma é a <b>operadora</b>: tratamos esses dados só para fazer o sistema funcionar, seguindo as instruções da loja.</li>
+  </ul>
+
+  <h3>2. Dados que usamos e por quê</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Dados</th><th>Para quê</th><th>Base legal (LGPD, art. 7º)</th></tr></thead>
+    <tbody>
+      <tr><td>Nome, nome da loja, tipo de comércio e WhatsApp (formulário de contato)</td><td>Responder seu contato e apresentar o serviço</td><td>Procedimentos preliminares de contrato (inc. V)</td></tr>
+      <tr><td>Dados de cadastro e cobrança da loja cliente</td><td>Prestar o serviço, cobrar e emitir documentos</td><td>Execução de contrato (inc. V) e obrigação legal (inc. II)</td></tr>
+      <tr><td>Dados dos consumidores das lojas: nome, telefone, endereço, e-mail e itens do pedido</td><td>Registrar e entregar o pedido</td><td>Execução de contrato entre a loja e o consumidor (inc. V), sob responsabilidade da loja</td></tr>
+      <tr><td>Registros de acesso ao painel (data, hora e IP)</td><td>Segurança e cumprimento do Marco Civil da Internet</td><td>Obrigação legal (inc. II) e legítimo interesse (inc. IX)</td></tr>
+    </tbody>
+  </table></div>
+  <p>Não vendemos dados pessoais e não usamos os dados dos consumidores das lojas para publicidade própria.</p>
+
+  <h3>3. O formulário deste site</h3>
+  <p>O formulário de contato não grava nada em servidor: ao enviar, ele só abre o WhatsApp com a mensagem pronta. A conversa fica no WhatsApp, serviço que tem a sua própria política de privacidade.</p>
+
+  <h3>4. Com quem compartilhamos</h3>
+  <p>Só com fornecedores necessários para o serviço funcionar, como hospedagem do site, banco de dados, e-mail e meios de pagamento escolhidos pela loja. Alguns desses fornecedores podem guardar dados fora do Brasil. Nesses casos, usamos empresas que adotam medidas de proteção adequadas, conforme o art. 33 da LGPD. Também podemos compartilhar dados quando a lei ou uma autoridade exigir.</p>
+
+  <h3>5. Por quanto tempo guardamos</h3>
+  <ul>
+    <li>Contatos que não viraram contrato: até 12 meses.</li>
+    <li>Dados da loja cliente: enquanto durar o contrato e depois pelo prazo exigido por lei, como prazos fiscais.</li>
+    <li>Registros de acesso: no mínimo 6 meses, quando exigido pelo art. 15 do Marco Civil da Internet.</li>
+    <li>Dados dos consumidores das lojas: conforme a orientação de cada loja. Ao fim do contrato, são devolvidos ou apagados.</li>
+  </ul>
+
+  <h3>6. Como protegemos</h3>
+  <ul>
+    <li>Conexão segura (HTTPS) no site e no painel.</li>
+    <li>Painel com login e senha individuais para cada loja.</li>
+    <li>Senhas guardadas de forma criptografada, sem acesso em texto aberto.</li>
+    <li>Cada loja só enxerga os próprios pedidos e clientes.</li>
+    <li>Acesso interno aos dados só quando necessário para suporte.</li>
+    <li>Chaves e senhas do sistema nunca ficam expostas no site.</li>
+  </ul>
+  <p>Se ocorrer um incidente de segurança que possa causar risco ou dano relevante, avisaremos as pessoas afetadas e a Autoridade Nacional de Proteção de Dados (ANPD), conforme o art. 48 da LGPD.</p>
+
+  <h3>7. Seus direitos (LGPD, art. 18)</h3>
+  <p>Você pode pedir, a qualquer momento e de graça:</p>
+  <ul>
+    <li>confirmação de que tratamos seus dados e acesso a eles;</li>
+    <li>correção de dados errados ou desatualizados;</li>
+    <li>anonimização, bloqueio ou eliminação de dados desnecessários;</li>
+    <li>portabilidade dos dados;</li>
+    <li>informação sobre com quem compartilhamos;</li>
+    <li>revogação do consentimento, quando ele for a base legal.</li>
+  </ul>
+  <p>Se você é cliente de uma loja que usa a Prisma, o pedido deve ser feito primeiro à loja. Nós ajudamos a loja a responder.</p>
+
+  <h3>8. Canal de privacidade</h3>
+  <p>Para exercer seus direitos ou tirar dúvidas, fale com o responsável pelo tratamento de dados: <span class="pre">preencher: nome</span>, pelo WhatsApp (16) 99425-3489. Respondemos em até 15 dias. Você também pode reclamar à ANPD em gov.br/anpd.</p>
+
+  <h3>9. Crianças e adolescentes</h3>
+  <p>O serviço é voltado a comerciantes. Não coletamos de propósito dados de menores de 18 anos.</p>
+  <a class="back" href="#">Voltar ao topo</a>
+</article>
+
+<article class="doc" id="cookies">
+  <h2>Política de Cookies</h2>
+  <p class="lead">Cookies e armazenamento local são pequenos arquivos que o site guarda no seu navegador.</p>
+
+  <h3>O que este site usa</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Nome</th><th>Tipo</th><th>Para quê</th><th>Duração</th></tr></thead>
+    <tbody>
+      <tr><td>prisma-aviso-cookies</td><td>Armazenamento local, essencial</td><td>Lembrar que você já viu o aviso de cookies</td><td>Até você limpar o navegador</td></tr>
+      <tr><td>prisma-balao</td><td>Armazenamento da sessão, essencial</td><td>Não mostrar de novo a mensagem de boas-vindas depois que você fecha</td><td>Até fechar o navegador</td></tr>
+      <tr><td>Google Fonts</td><td>Serviço de terceiro</td><td>Carregar as letras do site. O Google recebe o endereço IP do visitante para entregar as fontes.</td><td>Definida pelo Google</td></tr>
+    </tbody>
+  </table></div>
+  <p>Este site <b>não</b> usa cookies de publicidade, de rastreamento nem de estatísticas de visitas. Se um dia passarmos a usar, esta política será atualizada e pediremos o seu consentimento antes.</p>
+
+  <h3>Nos sites das lojas e no painel</h3>
+  <p>O site de pedidos das lojas pode guardar no navegador o carrinho e o login do cliente, e o painel guarda o login da loja. Esses itens são essenciais para o sistema funcionar.</p>
+
+  <h3>Como apagar</h3>
+  <p>Você pode apagar cookies e dados de sites nas configurações do seu navegador (Chrome, Safari, Firefox ou Edge), normalmente em "Privacidade" ou "Dados de navegação". Ao apagar, o aviso de cookies aparece de novo.</p>
+  <a class="back" href="#">Voltar ao topo</a>
+</article>
+
+</main>
+
+<style>
+footer{background:#050505;color:#b8b8b8;padding:24px max(5vw,16px);font-size:14px}
+footer .w{max-width:960px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between}
+footer a{color:#39ff14}
+</style>
+<footer><div class="w"><span>Prisma Soluções Digitais · Ituverava/SP</span><a href="index.html">Voltar para o site</a></div></footer>
+</body>
+</html>

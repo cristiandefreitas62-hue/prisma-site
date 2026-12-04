@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
+<meta name="format-detection" content="telephone=no">
+<script>if (window.top !== window.self) { try { window.top.location = window.self.location; } catch (e) { document.documentElement.style.display = "none"; } }</script>
+<title>Prisma Sistema de Pedidos</title>
+<meta name="description" content="Prisma: site de pedidos para lanchonetes, confeitarias, lojas e comércios. Implantação grátis e 30 dias de teste.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Manrope:wght@400;600;700;800&family=Poppins:wght@400;600;700;800&family=Bebas+Neue&family=Jost:wght@400;500;600;700&family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  vitrine elegante de um produto de tecnologia para o comércio local
+   IDEA   catálogo de mostruário: menu em botões arredondados, telas do sistema expostas como peças
+   PICTURE celulares desenhados mostrando o cardápio do cliente e o painel escuro da loja
+   COLOUR preto de fundo, faixas creme, verde neon como destaque
+   TYPE   DM Serif Display + Manrope
+   LAYOUT laptop: título à esquerda, celulares à direita na faixa bordô; celular: título, celulares, botões */
+:root{color-scheme:dark;--bg:#0b0b0b;--card:#141414;--ink:#f3ead7;--soft:#bdb4a2;--bord:#f3ead7;--bord2:#050505;--gold:#39ff14;--gold2:#39ff14;--line:#2a2a2a}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"DM Serif Display",Georgia,serif;font-weight:400;line-height:1.08;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h2{font-size:clamp(30px,4vw,44px)}
+a{color:inherit}
+img{max-width:100%}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(40px,6vw,80px);padding-inline:max(5vw,16px)}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;font-weight:700;text-decoration:none;border:2px solid transparent}
+.btn.gold{background:var(--gold);color:#0a0a0a;box-shadow:0 0 18px rgba(57,255,20,.35)}
+.btn.ghost{border-color:currentColor}
+.btn:focus-visible,nav a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:10;border-bottom:1px solid #222;background:var(--bord2);color:#f3ead7;padding:10px max(5vw,16px)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:"DM Serif Display",serif;font-size:28px;color:#f3ead7}
+.logo svg{width:34px;height:34px}
+nav{display:flex;flex-wrap:wrap;gap:6px}
+nav a{padding:8px 14px;border-radius:12px;background:rgba(246,238,224,.08);border:1px solid rgba(57,255,20,.35);text-decoration:none;font-weight:600;font-size:14px;white-space:nowrap}
+nav a:hover{background:var(--gold);color:#0a0a0a}
+@media(max-width:600px){nav{width:100%;overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px}}
+</style>
+<header>
+  <div class="wrap">
+    <a class="logo" href="#inicio" aria-label="Prisma, início">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><line x1="0" y1="23" x2="11" y2="21" stroke="#f3ead7" stroke-width="2" stroke-linecap="round"/><polygon points="16,4 27,8 38,35 28,35" fill="#f3ead7" opacity=".55"/><polygon points="16,4 28,35 3,35" fill="#39ff14"/><polygon points="16,4 28,35 3,35" fill="none" stroke="#0a0a0a" stroke-width="1.2" stroke-linejoin="round"/><line x1="16" y1="4" x2="28" y2="35" stroke="#0a0a0a" stroke-width="1.2"/></svg>
+      Prisma
+    </a>
+    <nav aria-label="Menu principal">
+      <a href="#inicio">Início</a>
+      <a href="#sobre">Sobre</a>
+      <a href="#telas">Telas do sistema</a>
+      <a href="#exemplos">Exemplos</a>
+      <a href="#funcoes">O que faz</a>
+      <a href="#planos">Planos</a>
+      <a href="#contato">Fale conosco</a>
+    </nav>
+  </div>
+</header>
+
+<style>
+.win{background:#140a0c;border-radius:12px;padding:6px;box-shadow:0 18px 36px rgba(0,0,0,.3)}
+.win .bar{display:flex;gap:5px;padding:2px 4px 7px}.win .bar i{width:9px;height:9px;border-radius:50%;background:#333}
+.mk{position:relative;overflow:hidden;border-radius:6px;height:300px}
+.mi{position:absolute;left:0;top:0;transform-origin:0 0}
+.mo{background:#fff;color:#151515;font:14px/1.4 Poppins,sans-serif}
+.mo .tabs{display:flex;gap:8px;padding:10px 12px;border-bottom:1px solid #ececec;white-space:nowrap;overflow:hidden}
+.mo .tab{padding:8px 15px;border-radius:999px;background:#f1f1f1;font-weight:600}
+.mo .tab.on{background:#ffc800}
+.mo .bd{background:#e5484d;color:#fff;border-radius:999px;font-size:11px;padding:1px 7px;margin-left:4px}
+.mo .topr{display:flex;justify-content:space-between;align-items:center;padding:12px}
+.mo .tg{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px}
+.mo .tg i{width:46px;height:24px;border-radius:99px;background:#22c55e;position:relative}.mo .tg i::after{content:"";position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+.mo .gb{padding:8px 14px;border-radius:10px;background:#f1f1f1;font-weight:600;margin-left:8px}
+.mo .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:16px 12px}
+.mo .col{background:#f1f1f1;border-radius:14px;padding:14px;min-height:150px}
+.mo .col h4{margin:0 0 10px;font-size:17px}.mo .col h4 small{background:#e2e2e2;border-radius:8px;padding:1px 8px;font-size:12px;margin-left:6px;color:#555}
+.mo .oc{background:#fff;border-radius:10px;padding:10px;font-size:12px;margin-bottom:8px;box-shadow:0 1px 3px rgba(0,0,0,.1)}.mo .oc b{display:block;font-size:13px}
+.mo .ft{text-align:center;color:#777;font-size:12px;padding-bottom:12px}
+.mo .chips{display:flex;gap:8px;padding:10px;white-space:nowrap;overflow:hidden;border-bottom:1px solid #eee}
+.mo .ttl{display:inline-block;font:28px/1 "Bebas Neue",sans-serif;background:#ffc800;padding:8px 12px 4px;transform:rotate(-2deg);margin:18px 12px 12px}
+.mo .pc{display:flex;justify-content:space-between;align-items:center;border:1px solid #e6e6e6;border-radius:16px;padding:14px 16px;margin:0 12px 12px}
+.mo .pc b{display:block;font-size:16px;font-weight:700}.mo .pc span{color:#666;font-size:13px}.mo .pc strong{display:block;font-size:16px;margin-top:2px}
+.mo .add{width:50px;height:50px;border-radius:12px;background:#ffc800;display:grid;place-items:center;font-size:26px;font-weight:800;flex:none}
+.mo .box{border:1px solid #e6e6e6;border-radius:16px;padding:18px;margin:12px}
+.mo .yb{display:inline-block;padding:12px 22px;border-radius:14px;background:#ffc800;font-weight:800;font-size:16px}
+.mo .alert{margin-top:14px;padding:12px 16px;border-radius:12px;border:1px solid #f1a1a6;background:#fff0f0;color:#333}.mo .alert b{color:#d33}
+.mo .cat{display:flex;gap:10px;margin-top:10px}.mo .cat div{flex:1;border:1px solid #ddd;border-radius:12px;padding:12px 16px}.mo .cat span{width:46px;border:1px solid #ddd;border-radius:10px;display:grid;place-items:center;color:#555}
+.mo .ing{display:grid;grid-template-columns:150px 40px 60px 40px 70px 1fr 90px;gap:8px;align-items:center;padding:12px 0;border-bottom:1px solid #eee}
+.mo .ing small{display:block;color:#666;font-size:12px}
+.mo .q{border:1px solid #ddd;border-radius:10px;text-align:center;padding:8px 0;font-weight:700}.mo .q.g{background:#eee;border-color:#eee}
+.mo .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:0 12px}
+.mo .st{border:1px solid #e6e6e6;border-radius:14px;padding:12px}.mo .st span{font-size:12px;color:#555}.mo .st b{display:block;font-size:20px;color:#8a6a00}
+.pk{background:#06100b;color:#f3f1e6;font:14px/1.4 Jost,sans-serif}
+.pk .ser{font-family:"Cormorant Garamond",serif;font-weight:600}
+.pk .gold{background:linear-gradient(#e7c66a,#b8902a);color:#1a1405}
+.pk .ob{border:1px solid #6b5a22;border-radius:12px;padding:8px 14px;font-weight:600;white-space:nowrap}
+.pk .hd{display:flex;align-items:center;gap:16px;padding:14px 20px}
+.pk .lg{width:58px;height:58px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#3fa05a,#14532d);border:3px solid #c9a24a;display:grid;place-items:center;font:700 18px "Cormorant Garamond",serif;color:#f5e6b8;flex:none}
+.pk .srch{flex:1;background:#fff;color:#777;border-radius:999px;padding:12px 20px;border:2px solid #c9a24a}
+.pk .gbar{background:#0d2a1a;padding:10px 20px;border-block:1px solid #1d3b28}
+.pk .pill{display:inline-block;border-radius:999px;padding:9px 18px;font-weight:700}
+.pk .chips{display:flex;gap:10px;padding:16px 20px 6px;white-space:nowrap;overflow:hidden}
+.pk .chips span{border:1px solid #2d3b26;border-radius:999px;padding:9px 18px;font-weight:700;background:#0b1710}.pk .chips span.on{border-color:#c9a24a;color:#e7c66a}
+.pk .grid{display:grid;grid-template-columns:1fr 1fr 280px;gap:16px;padding:12px 20px 20px;align-items:start}
+.pk .card{background:#fff;color:#222;border-radius:18px;padding:16px}
+.pk .card h5{margin:0;font:600 22px/1.1 "Cormorant Garamond",serif;color:#111}
+.pk .card small{color:#666}
+.pk .ok{display:inline-block;margin-top:6px;border:1px solid #2f8a4a;color:#1f6b36;border-radius:6px;padding:1px 8px;font-weight:600;font-size:12px;background:#effaf1}
+.pk .inf{background:#f7f3ea;border:1px solid #eee4cf;border-radius:10px;padding:8px 12px;margin-top:10px;font-size:12px;color:#444}.pk .inf b{color:#8a6a10;display:block;font-size:11px;letter-spacing:.04em}
+.pk .buy{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.pk .buy div{border-radius:12px;padding:12px;text-align:center;font-weight:700;font-size:17px}.pk .buy .blk{background:#0a0a0a;color:#e7c66a;border:2px solid #c9a24a}
+.pk .side{border:1px solid #2d3b26;border-radius:18px;padding:18px;background:#0b1710}
+.pk .tabs{display:flex;gap:8px;flex-wrap:nowrap}.pk .tabs span{border:1px solid #2d3b26;border-radius:12px;padding:10px 14px;font-weight:600;background:#0b1710;white-space:nowrap}.pk .tabs span.on{border:0}
+.pk .sts{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:16px 0}.pk .sts div{border:1px solid #2d3b26;border-radius:14px;padding:12px;background:#0b1710}.pk .sts div.g{background:#0c3d22;border-color:#0c3d22}.pk .sts small{font-weight:700;font-size:11px;letter-spacing:.04em;color:#cfd6c8}.pk .sts b{display:block;font-size:22px}.pk .sts div.g b{color:#e7c66a}
+.pk .cl{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.pk .cl h6{margin:0 0 8px;font-size:15px}.pk .cl div div{border:1px dashed #2d3b26;border-radius:12px;padding:12px;font-size:12px;margin-bottom:8px}
+.pk .fld{border:1px solid #3b3a1e;border-radius:12px;height:44px;background:#0f1c15;margin:6px 0 12px;display:flex;align-items:center;padding:0 14px;color:#8c8c7a}
+.pk .cup{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #2d3b26}
+.pk .ck{display:flex;gap:8px;align-items:center;border:1px solid #2d3b26;border-radius:10px;padding:6px 12px;font-weight:600}.pk .ck i{width:18px;height:18px;border-radius:4px;background:#16a34a;display:grid;place-items:center;color:#fff;font-size:12px;font-style:normal}
+</style>
+<style>
+.hero{background:radial-gradient(110% 90% at 80% 25%,rgba(57,255,20,.13) 0%,#0b0b0b 55%,#050505 100%);color:#f3ead7}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+.hero h1{font-size:clamp(38px,5.4vw,64px)}
+.hero h1 span{color:var(--gold);text-shadow:0 0 22px rgba(57,255,20,.45)}
+.hero p{font-size:18px;max-width:34em;color:#e3d9c4}
+.hero .acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+.hero .ghost{color:#f3ead7}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px;padding:0;list-style:none}
+.badges li{padding:6px 12px;border-radius:999px;background:rgba(243,234,215,.08);border:1px solid rgba(243,234,215,.18);font-size:14px;font-weight:600}
+.shots{position:relative;padding:0 0 70px 70px}
+.ph{position:absolute;left:0;bottom:0;width:clamp(130px,15vw,190px);aspect-ratio:9/18.5;border-radius:26px;background:#050505;padding:7px;box-shadow:0 24px 40px rgba(0,0,0,.45),inset 0 0 0 2px #3a2226}
+.ph .mk{height:100%;border-radius:20px;background:#fff}
+.note{font-size:13px;color:#c4c4c4;margin-top:14px}
+@media(max-width:820px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.shots{max-width:580px;margin:0 auto}}
+@media(max-width:420px){.shots{padding:0 0 50px 44px}.ph{width:112px;border-radius:18px;padding:5px}.ph .mk{border-radius:14px}}
+</style>
+<section class="hero band" id="inicio">
+  <div class="wrap">
+    <div>
+      <h1>Seu comércio recebendo pedidos <span>pela internet</span>, sem complicação.</h1>
+      <p>A Prisma monta o site de pedidos da sua loja: o cliente escolhe os produtos pelo celular e o pedido chega organizado para você. Feito para lanchonetes, confeitarias, lojas e comércios da região.</p>
+      <div class="acts">
+        <a class="btn gold" href="#contato">Quero testar 30 dias</a>
+        <a class="btn ghost" href="#telas">Ver as telas</a>
+      </div>
+      <ul class="badges">
+        <li>Implantação grátis</li>
+        <li>30 dias de teste</li>
+        <li>Suporte direto pelo WhatsApp</li>
+      </ul>
+    </div>
+    <div>
+      <div class="shots">
+        <div class="win"><div class="bar"><i></i><i></i><i></i></div>
+          <div class="mk" role="img" aria-label="Painel da loja com pedidos novos, em andamento e finalizados"><div class="mi mo" style="width:900px">
+            <div class="topr"><span class="tg"><i></i>Loja aberta</span><span><span class="gb">← Voltar à loja</span><span class="gb">🔔 Som ligado</span><span class="gb">Sair</span></span></div>
+            <div class="tabs"><span class="tab on">📋 Pedidos</span><span class="tab">🍽️ Mesa</span><span class="tab">💵 Caixa</span><span class="tab">📊 Relatórios</span><span class="tab">🍔 Cardápio<span class="bd">1</span></span><span class="tab">📦 Estoque</span><span class="tab">🏷️ Promoções</span><span class="tab">🧰 Combos</span></div>
+            <div class="cols">
+              <div class="col"><h4 style="color:#8a6a00">Novos<small>2</small></h4><div class="oc"><b>#0128 · Ana</b>1 X-Bacon, 1 Refri lata · R$ 26,00</div><div class="oc"><b>#0127 · Carlos</b>2 X-Salada · Entrega · R$ 46,00</div></div>
+              <div class="col"><h4 style="color:#1f6fb2">Em andamento<small>1</small></h4><div class="oc"><b>#0126 · Mesa 3</b>Omelete de carne · R$ 45,00</div></div>
+              <div class="col"><h4 style="color:#1a8a4a">Finalizados<small>1</small></h4><div class="oc"><b>#0125 · Júlia</b>X-Egg · Retirada · R$ 20,00</div></div>
+            </div>
+            <div class="ft">Atualiza sozinho a cada 15 segundos</div>
+          </div></div>
+        </div>
+        <div class="ph"><div class="mk fill" role="img" aria-label="Cardápio do cliente no celular"><div class="mi mo" style="width:380px">
+          <div class="chips"><span class="tab on">🍔 Hambúrguer</span><span class="tab">👑 Caseiro</span><span class="tab">🥩 Carne</span></div>
+          <div class="ttl">Lanches de hambúrguer</div>
+          <div class="pc"><div><b>X-BURGUER</b><span>Pão, queijo, hambúrguer, catupiry</span><strong>R$ 20,00</strong></div><span class="add">+</span></div>
+          <div class="pc"><div><b>X-BACON</b><span>Pão, bacon, queijo, hambúrguer</span><strong>R$ 20,00</strong></div><span class="add">+</span></div>
+          <div class="pc"><div><b>X-BACON EGG</b><span>Pão, bacon, queijo, ovo</span><strong>R$ 21,00</strong></div><span class="add">+</span></div>
+          <div class="pc"><div><b>X-EGG</b><span>Pão, queijo, hambúrguer, ovo</span><strong>R$ 20,00</strong></div><span class="add">+</span></div>
+          <div class="ttl">Omeletes</div>
+          <div class="pc"><div><b>OMELETE DE CARNE</b><span>Carne, bacon, tomate, milho</span><strong>R$ 45,00</strong></div><span class="add">+</span></div>
+          <div class="pc"><div><b>OMELETE DE FRANGO</b><span>Frango, bacon, tomate, milho</span><strong>R$ 45,00</strong></div><span class="add">+</span></div>
+        </div></div></div>
+      </div>
+      <p class="note">Telas do sistema com pedidos e clientes de exemplo.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.sobre .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:start}
+.sobre p{margin:0 0 14px;max-width:38em}
+.pts{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+.pts li{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.pts b{display:block;font-size:17px}
+@media(max-width:760px){.sobre .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="sobre band" id="sobre">
+  <div class="wrap">
+    <div>
+      <h2>Sobre a Prisma</h2>
+      <p style="margin-top:16px">A Prisma nasceu para ajudar o comércio de cidade pequena a vender mais pela internet, sem precisar entender de tecnologia e sem pagar caro por isso.</p>
+      <p>Nós montamos tudo: cadastramos seus produtos, colocamos as fotos, deixamos o site com a cara da sua loja e ensinamos você a usar o painel. Depois, é só receber os pedidos.</p>
+    </div>
+    <ul class="pts">
+      <li><b>Atendimento de perto</b>Você fala direto com quem montou o seu site, pelo WhatsApp.</li>
+      <li><b>Sem aplicativo para baixar</b>O cliente abre um link no celular e já faz o pedido.</li>
+      <li><b>Com a cara da sua loja</b>Seu nome, suas cores, seus produtos e suas fotos.</li>
+    </ul>
+  </div>
+</section>
+
+<style>
+.telas{background:#f3ead7;color:#0a0a0a}
+.telas .note{color:#555}
+.telas .intro{max-width:44em;color:#3a3a3a;margin:14px 0 26px}
+.tgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.tc{background:#0b0b0b;border:1px solid #0b0b0b;color:#f3ead7;border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.tc.wide{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:center;gap:22px}
+.tc h3{font-size:26px;color:var(--gold)}
+.tc p{margin:0;color:#e3d9c4;font-size:15px}
+.tipos{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 26px;padding:0;list-style:none}
+.tipos li{padding:8px 14px;border-radius:12px;border:1px solid rgba(10,10,10,.3);font-weight:600;font-size:14px}
+.ex{background:#0d1a14;color:#eef3ea}
+.ex .intro{color:#c9d6c4}
+.ex h2 span{color:var(--gold)}
+.eg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.ec{background:#13241c;border:1px solid #2c4a37;border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.ec.wide{grid-column:1/-1}
+.ec .win{background:#050c08}
+.ec h3{font-size:24px;color:var(--gold)}
+.ec p{margin:0;color:#c9d6c4;font-size:15px}
+@media(max-width:900px){.eg{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:820px){.tgrid,.tc.wide{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="telas band" id="telas">
+  <div class="wrap">
+    <h2>Conheça o painel da sua loja</h2>
+    <p class="intro">Tudo num lugar só: pedidos do site, pedidos da mesa, caixa, estoque e relatórios. Funciona no computador e no celular.</p>
+    <ul class="tipos" aria-label="Tipos de comércio atendidos"><li>Lanchonetes e delivery</li><li>Confeitarias e encomendas</li><li>Restaurantes com mesa</li><li>Lojas e auto peças</li></ul>
+    <div class="tgrid">
+      <article class="tc wide">
+        <div class="win"><div class="mk" role="img" aria-label="Tela do cardápio no painel com categorias e produto em falta"><div class="mi mo" style="width:900px">
+          <div class="tabs"><span class="tab">📋 Pedidos</span><span class="tab">🍽️ Mesa</span><span class="tab">💵 Caixa</span><span class="tab">📊 Relatórios</span><span class="tab on">🍔 Cardápio<span class="bd">1</span></span><span class="tab">📦 Estoque</span><span class="tab">🏷️ Promoções</span><span class="tab">🧰 Combos</span></div>
+          <div class="box"><span class="yb">+ Novo produto</span><div class="alert">🚫 <b>Em falta:</b> Omelete de Frango</div></div>
+          <div class="box"><b style="font-size:20px">Categorias</b>
+            <div class="cat"><div>Lanches de Hambúrguer</div><span style="opacity:.3">↑</span><span>↓</span><span>🗑</span></div>
+            <div class="cat"><div>Lanche Caseiro</div><span>↑</span><span>↓</span><span>🗑</span></div>
+            <div class="cat"><div>Lanches de Carne</div><span>↑</span><span>↓</span><span>🗑</span></div>
+            <div class="cat"><div>Omeletes</div><span>↑</span><span>↓</span><span>🗑</span></div>
+          </div>
+        </div></div></div>
+        <div><h3>Cardápio na sua mão</h3><p>Crie produtos e categorias, mude a ordem e veja na hora o que está em falta. O que você muda aparece no site do cliente.</p></div>
+      </article>
+      <article class="tc">
+        <div class="win"><div class="mk" role="img" aria-label="Tela de estoque com ingredientes e gasto por lanche"><div class="mi mo" style="width:900px">
+          <div class="box"><b style="font-size:20px">Ingredientes (22)</b>
+            <div class="q" style="text-align:left;padding:10px 14px;margin:12px 0;font-weight:400;color:#777">🔎 Procurar ingrediente</div>
+            <div class="ing"><div><b>Pão</b><small>✓ Tem no estoque</small></div><span class="q g">−</span><span class="q">20</span><span class="q g">+</span><span class="q">un</span><span style="color:#555;font-size:13px">Gasta por lanche</span><span class="q">1 un</span></div>
+            <div class="ing"><div><b>Hambúrguer</b><small>✓ Tem no estoque</small></div><span class="q g">−</span><span class="q">20</span><span class="q g">+</span><span class="q">un</span><span style="color:#555;font-size:13px">Gasta por lanche</span><span class="q">1 un</span></div>
+            <div class="ing"><div><b>Carne</b><small>✓ Tem no estoque</small></div><span class="q g">−</span><span class="q">20</span><span class="q g">+</span><span class="q">kg</span><span style="color:#555;font-size:13px">Gasta por lanche</span><span class="q">0,12 kg</span></div>
+            <div class="ing"><div><b>Frango</b><small>✓ Tem no estoque</small></div><span class="q g">−</span><span class="q">20</span><span class="q g">+</span><span class="q">kg</span><span style="color:#555;font-size:13px">Gasta por lanche</span><span class="q">0,12 kg</span></div>
+          </div>
+        </div></div></div>
+        <h3>Estoque que baixa sozinho</h3>
+        <p>Cada lanche vendido desconta os ingredientes. O sistema avisa quando algo está acabando, e se o pedido for cancelado, volta para o estoque.</p>
+      </article>
+      <article class="tc">
+        <div class="win"><div class="mk" role="img" aria-label="Tela de relatórios com faturamento, pedidos e fiado"><div class="mi mo" style="width:900px">
+          <div class="box" style="display:flex;gap:10px;align-items:center"><span class="q" style="padding:10px 40px;font-weight:400">Hoje ⌄</span><span class="yb">Ver relatório</span><span class="gb" style="padding:12px 16px">⬇️ Baixar PDF</span></div>
+          <div class="box"><b style="font-size:18px;color:#8a6a00">📒 A prazo (fiado) em aberto</b><div style="color:#555;font-size:13px">Pedidos vendidos a prazo que ainda não foram pagos.</div><div style="text-align:center;padding:14px;color:#555">Ninguém devendo. 🎉</div></div>
+          <div class="stats"><div class="st"><span>Faturamento</span><b>R$ 1.284,00</b></div><div class="st"><span>Pedidos</span><b>47</b></div><div class="st"><span>Ticket médio</span><b>R$ 27,32</b></div><div class="st"><span>Descontos dados</span><b>R$ 18,00</b></div><div class="st"><span>Taxas de entrega</span><b>R$ 64,00</b></div></div>
+          <div style="height:14px"></div>
+        </div></div></div>
+        <h3>Relatórios e fiado</h3>
+        <p>Faturamento, número de pedidos, ticket médio, mais vendidos e quem está devendo. Dá para baixar o relatório em PDF.</p>
+      </article>
+    </div>
+    <p class="note">Produtos, pedidos e valores de exemplo.</p>
+  </div>
+</section>
+
+<section class="ex band" id="exemplos">
+  <div class="wrap">
+    <h2>Cada loja com a <span>sua cara</span></h2>
+    <p class="intro" style="max-width:44em;margin:14px 0 26px">O mesmo sistema, com as cores, o nome e os produtos de cada comércio. Este é o site de uma auto peças: verde, dourado e com busca de peça pelo carro.</p>
+    <div class="eg">
+      <article class="ec wide">
+        <div class="win"><div class="mk" role="img" aria-label="Loja online de auto peças com busca, categorias de filtros e carrinho"><div class="mi pk" style="width:1100px">
+          <div class="hd"><span class="lg">PC</span><div><div class="ser" style="font-size:30px;letter-spacing:.06em;line-height:1">PONTO <span style="color:#e7c66a">CAR</span></div><i class="ser" style="font-weight:500;color:#cfc8ad">O ponto certo do seu carro</i></div>
+            <div class="srch">🔍 Busque por nome, marca, código ou carro (ex.: Gol 2015)</div><span class="ob">👤 Entrar</span><span class="ob">📦 Meus pedidos</span></div>
+          <div class="gbar"><span class="pill gold">🚗 Pesquisar peças pelo seu carro</span></div>
+          <div class="chips"><span class="on">Todos</span><span>Filtros de óleo</span><span>Filtros de ar</span><span>Filtros de cabine (ar-condicionado)</span></div>
+          <div class="grid">
+            <div class="card"><h5>Filtro de óleo blindado</h5><small>Cód. W7561 · Mann Filter</small><br><span class="ok">✓ Em estoque</span>
+              <div class="inf"><b>🚗 VEÍCULOS</b>Chevrolet Novo Onix / Onix Plus (2019 em diante) 1.0 12V…</div>
+              <div class="buy"><div class="gold">R$ 54,90</div><div class="blk">+ Adicionar</div></div></div>
+            <div class="card"><h5>Filtro de ar do motor</h5><small>Cód. C14200 · Mann Filter</small><br><span class="ok">✓ Em estoque</span>
+              <div class="inf"><b>🚗 VEÍCULOS</b>Chevrolet S10 2.2 8V Gasolina, 2.8 Turbo Diesel…</div>
+              <div class="buy"><div class="gold">R$ 54,90</div><div class="blk">+ Adicionar</div></div></div>
+            <div class="side"><div class="ser" style="font-size:26px">🛒 Seu pedido</div><div style="color:#cfc8ad;margin-top:6px">Seu pedido está vazio. Toque em <b>+ Adicionar</b> nos produtos.</div></div>
+          </div>
+        </div></div></div>
+        <h3>Catálogo com busca pelo carro</h3>
+        <p>O cliente procura por nome, marca, código ou modelo do carro, vê se a peça está em estoque e monta o pedido para retirada ou entrega.</p>
+      </article>
+      <article class="ec">
+        <div class="win"><div class="mk" role="img" aria-label="Painel da auto peças com pedidos e vendas do dia"><div class="mi pk" style="width:900px;padding:22px">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="ser" style="font-size:28px">🔒 Painel ponto car</span><span class="ob">← Ver a loja</span></div>
+          <div class="tabs" style="margin-top:14px"><span class="on gold">📋 Pedidos</span><span>📊 Relatórios</span><span>📦 Estoque</span><span>🏷️ Promoções</span><span>🧰 Kits</span></div>
+          <div class="sts"><div class="g"><small>PEDIDOS HOJE</small><b>6</b></div><div class="g"><small>VENDIDO HOJE</small><b>R$ 412,40</b></div><div><small>NOVOS</small><b>1</b></div><div><small>EM ANDAMENTO</small><b>2</b></div><div><small>FINALIZADOS</small><b>3</b></div></div>
+          <div class="cl"><div><h6>🆕 Novos (1)</h6><div>#0042 · Filtro de óleo · Retirada</div></div><div><h6>⏳ Em andamento (2)</h6><div>#0041 · Kit troca de óleo</div></div><div><h6>✅ Finalizados (3)</h6><div>#0039 · Filtro de cabine</div></div></div>
+        </div></div></div>
+        <h3>Painel com avisos</h3>
+        <p>Pedidos e vendas do dia num só lugar, com aviso no computador quando chega pedido novo.</p>
+      </article>
+      <article class="ec">
+        <div class="win"><div class="mk" role="img" aria-label="Tela de entrar na conta do cliente"><div class="mi pk" style="width:700px;padding:24px">
+          <div style="font-weight:600;color:#cfc8ad">← Voltar à loja</div>
+          <div class="ser" style="font-size:32px;margin:8px 0 14px">👤 Minha conta</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><span class="pill gold" style="text-align:center">Já tenho conta</span><span class="pill" style="text-align:center;border:1px solid #2d3b26">Criar conta</span></div>
+          <div class="side" style="margin-top:14px"><div class="ser" style="font-size:24px">Entrar</div><b>E-mail</b><div class="fld"></div><b>Senha</b><div class="fld"></div><div class="gold" style="border-radius:12px;padding:12px;text-align:center;font-weight:700">Entrar</div></div>
+        </div></div></div>
+        <h3>Conta do cliente</h3>
+        <p>O cliente cria a conta dele e acompanha os pedidos em "Meus pedidos".</p>
+      </article>
+      <article class="ec">
+        <div class="win"><div class="mk" role="img" aria-label="Tela de desconto no Pix, cupons e promoções"><div class="mi pk" style="width:800px;padding:24px">
+          <div class="side"><div class="ser" style="font-size:26px">💸 Descontos</div>
+            <b>Desconto para quem paga no Pix (%)</b><div class="fld" style="width:260px">Ex.: 5</div>
+            <b>Cupons</b><div style="color:#cfc8ad;font-size:13px">O cliente digita o código na hora do pagamento.</div>
+            <div class="cup"><span><b>BEMVINDO</b> · 5% de desconto</span><span class="ck"><i>✓</i>Ativo</span></div>
+            <div class="cup"><span><b>OLEO10</b> · 10% de desconto</span><span class="ck"><i>✓</i>Ativo</span></div>
+            <span class="pill gold" style="margin-top:12px;border-radius:10px">+ Novo cupom</span>
+          </div>
+        </div></div></div>
+        <h3>Pix, cupons e ofertas</h3>
+        <p>Desconto para quem paga no Pix, cupons de desconto e ofertas da semana com o preço antigo riscado.</p>
+      </article>
+    </div>
+    <p class="note" style="color:#a9b8a4">Pedidos, valores e cupons de exemplo.</p>
+  </div>
+</section>
+
+<style>
+.funcoes h2{margin-bottom:26px}
+.fl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin:0;padding:0;list-style:none}
+.fl li{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.fl svg{flex:none;width:26px;height:26px;margin-top:2px}
+.fl b{display:block}
+.fl span{color:var(--soft);font-size:15px}
+</style>
+<section class="funcoes band" id="funcoes">
+  <div class="wrap">
+    <h2>Um sistema que vai além de receber pedidos</h2>
+    <ul class="fl" id="flist"></ul>
+  </div>
+</section>
+
+<style>
+.planos{background:#101010;border-block:1px solid var(--line)}
+.planos .head{max-width:40em;margin-bottom:28px}
+.planos .head p{color:var(--soft);margin:12px 0 0}
+.pg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;align-items:stretch}
+.price{position:relative;display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-radius:26px;padding:clamp(22px,2.6vw,30px)}
+.price h3{font-size:28px}
+.price .sub{color:var(--soft);font-size:15px;margin:4px 0 14px}
+.price .v{font-family:"DM Serif Display",serif;font-size:clamp(40px,4.4vw,54px);line-height:1;color:var(--gold);white-space:nowrap}
+.price .v small{font-size:18px;color:var(--soft)}
+.price .dia{font-size:14px;color:var(--soft);margin-top:6px}
+.price ul{margin:18px 0 22px;padding:0;list-style:none;display:grid;gap:8px;flex:1}
+.price li{padding-left:24px;position:relative}
+.price li::before{content:"✓";position:absolute;left:0;color:var(--gold2);font-weight:800}
+.price .btn{justify-content:center;border-color:var(--gold);color:var(--gold)}
+.price.top{background:#f3ead7;color:#0a0a0a;border:0}
+.price.top .v{color:#0a0a0a}.price.top .sub,.price.top .dia,.price.top .v small{color:#4a4a4a}
+.price.top li::before{color:#178a00}
+.price.top .btn{background:#0a0a0a;border-color:#0a0a0a;color:#39ff14}
+.price.one{border:2px dashed var(--gold)}
+.selo{position:absolute;top:-13px;left:24px;background:var(--gold);color:#0a0a0a;font-weight:800;font-size:13px;padding:4px 12px;border-radius:999px}
+.cond{display:flex;flex-wrap:wrap;gap:10px 22px;margin:26px 0 0;padding:0;list-style:none;color:var(--soft);font-size:15px}
+.cond li::before{content:"◆ ";color:var(--gold2)}
+@media(max-width:900px){.pg{grid-template-columns:minmax(0,1fr);gap:26px}}
+</style>
+<section class="planos band" id="planos">
+  <div class="wrap">
+    <div class="head">
+      <h2>Escolha o plano da sua loja</h2>
+      <p>Nos planos mensais, a montagem é grátis e você testa por 30 dias. Prefere não ter mensalidade? Compre o seu site de uma vez.</p>
+    </div>
+    <div class="pg">
+      <div class="price">
+        <h3>Essencial</h3>
+        <div class="sub">Para começar a vender pela internet</div>
+        <div class="v">R$ 59,90<small> /mês</small></div>
+        <div class="dia">Cerca de R$ 2,00 por dia</div>
+        <ul>
+          <li>Cardápio ou catálogo online</li>
+          <li>Painel de pedidos com aviso sonoro</li>
+          <li>Entrega e retirada</li>
+          <li>Botão de loja aberta ou fechada</li>
+          <li>Suporte pelo WhatsApp</li>
+        </ul>
+        <a class="btn" href="#contato">Quero o Essencial</a>
+      </div>
+      <div class="price top">
+        <span class="selo">Recomendado</span>
+        <h3>Premium</h3>
+        <div class="sub">Sistema completo para controlar a loja toda</div>
+        <div class="v">R$ 109,90<small> /mês</small></div>
+        <div class="dia">Cerca de R$ 3,66 por dia</div>
+        <ul>
+          <li>Tudo do Essencial</li>
+          <li>Pedidos da mesa e caixa</li>
+          <li>Estoque que baixa sozinho</li>
+          <li>Relatórios em PDF e controle de fiado</li>
+          <li>Promoções, combos e cupons</li>
+          <li>Desconto no Pix</li>
+          <li>Conta do cliente e "Meus pedidos"</li>
+          <li>Atualizamos o cardápio para você</li>
+          <li>Atendimento prioritário</li>
+        </ul>
+        <a class="btn" href="#contato">Quero o Premium</a>
+      </div>
+      <div class="price one">
+        <span class="selo">Pagamento único</span>
+        <h3>Site próprio</h3>
+        <div class="sub">Compre uma vez, sem mensalidade</div>
+        <div class="v">R$ 450<small> à vista</small></div>
+        <div class="dia">ou 3x de R$ 150,00</div>
+        <ul>
+          <li>Cardápio ou catálogo online com até 60 produtos</li>
+          <li>Pedido chega pronto no WhatsApp da loja</li>
+          <li>Com o nome, a logo e as cores da sua loja</li>
+          <li>Botão de Instagram e localização</li>
+          <li>Site publicado e funcionando</li>
+          <li>30 dias de ajustes grátis</li>
+          <li>Depois: alteração avulsa por R$ 49,90</li>
+        </ul>
+        <a class="btn" href="#contato">Quero o Site próprio</a>
+      </div>
+    </div>
+    <ul class="cond">
+      <li>Planos mensais: montagem grátis</li>
+      <li>Planos mensais: 30 dias de teste</li>
+      <li>Planos mensais: permanência mínima de 3 meses após o teste</li>
+      <li>Site próprio: pode virar plano mensal quando quiser</li>
+    </ul>
+  </div>
+</section>
+
+<style>
+.contato{background:#050505;color:#f3ead7}
+.contato .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:start}
+.contato p{color:#e3d9c4}
+.ci{display:grid;gap:10px;margin-top:18px}
+.ci div{font-size:17px}.ci b{color:var(--gold);display:block;font-size:14px}
+form{display:grid;gap:12px;background:#141414;border:1px solid #2a2a2a;border-radius:22px;padding:clamp(18px,3vw,28px)}
+label{font-weight:700;font-size:14px}
+input,select,textarea{width:100%;font:16px Manrope,sans-serif;padding:12px 14px;border-radius:12px;border:1px solid #3a3a3a;background:#0d0d0d;color:#f3ead7}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);border-color:var(--gold)}
+form .btn{justify-self:start;cursor:pointer}
+.small{font-size:13px;color:#b8b8b8}
+.ok{display:flex;gap:10px;align-items:flex-start;font-weight:500;font-size:14px;color:#e3d9c4}
+.ok input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:#39ff14}
+.ok a{color:#39ff14}
+@media(max-width:760px){.contato .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="contato band" id="contato">
+  <div class="wrap">
+    <div>
+      <h2>Fale conosco</h2>
+      <p>Mande uma mensagem e montamos uma demonstração com os produtos da sua loja.</p>
+      <div class="ci">
+        <div><b>WhatsApp</b>(16) 99425-3489</div>
+        <div><b>Atendimento</b>Segunda a sábado, das 8h às 18h</div>
+        <div><b>Região</b>Ituverava/SP e cidades vizinhas</div>
+      </div>
+      <p class="small">Horário de atendimento de exemplo.</p>
+    </div>
+    <form id="f">
+      <div><label for="nome">Seu nome</label><input id="nome" required autocomplete="name" maxlength="80"></div>
+      <div><label for="loja">Nome da loja</label><input id="loja" required maxlength="80"></div>
+      <div><label for="tipo">Tipo de comércio</label>
+        <select id="tipo"><option>Lanchonete / delivery</option><option>Confeitaria / doces</option><option>Loja / comércio</option><option>Outro</option></select></div>
+      <div><label for="plano">Plano de interesse</label>
+        <select id="plano"><option>Ainda não sei</option><option>Essencial</option><option>Premium</option><option>Site próprio</option></select></div>
+      <div><label for="msg">Mensagem (opcional)</label><textarea id="msg" rows="3" maxlength="500"></textarea></div>
+      <label class="ok"><input type="checkbox" id="aceite" required> <span>Li e concordo com a <a href="politicas.html#privacidade">Política de Privacidade</a> e os <a href="politicas.html#termos">Termos de Uso</a>.</span></label>
+      <button class="btn gold" type="submit">Enviar pelo WhatsApp</button>
+      <p class="small" id="fs">Ao enviar, abre o WhatsApp com a mensagem pronta.</p>
+    </form>
+  </div>
+</section>
+
+<style>
+footer{background:#050505;color:#b8b8b8;padding:30px max(5vw,16px);font-size:14px}
+footer .wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:22px}
+footer .logo{font-size:24px;display:inline-flex;align-items:center;gap:8px}
+footer .logo svg{width:28px;height:28px}
+footer b{display:block;color:#39ff14;margin-bottom:6px}
+footer a{color:#e3d9c4}
+footer ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+footer .pre{background:#ffe9a8;color:#3a2a00;border-radius:4px;padding:0 4px;font-weight:700}
+footer .cp{grid-column:1/-1;border-top:1px solid #222;padding-top:14px;padding-bottom:70px}
+@media(max-width:760px){footer .wrap{grid-template-columns:minmax(0,1fr)}}
+.wa{position:fixed;right:16px;bottom:16px;z-index:20;width:58px;height:58px;border-radius:50%;background:#25d366;display:grid;place-items:center;box-shadow:0 8px 20px rgba(0,0,0,.3)}
+.wa svg{width:30px;height:30px}
+.ck{position:fixed;left:16px;right:90px;bottom:16px;z-index:30;max-width:620px;background:#141414;color:#f2f2f2;border:2px solid #39ff14;border-radius:18px;padding:14px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;box-shadow:0 12px 30px rgba(0,0,0,.3);font-size:14px}
+.ck p{margin:0;flex:1 1 260px}
+.ck a{color:#39ff14;font-weight:700}
+.ck button{min-height:44px;padding:0 20px;border-radius:999px;border:0;background:#39ff14;color:#0a0a0a;font:700 15px Manrope,sans-serif;cursor:pointer}
+.ck[hidden]{display:none}
+.wb{position:fixed;right:16px;bottom:86px;z-index:25;width:min(280px,calc(100vw - 32px));background:#f3ead7;color:#0a0a0a;border-radius:18px 18px 4px 18px;padding:14px 38px 14px 16px;box-shadow:0 12px 30px rgba(0,0,0,.4);font-size:15px;line-height:1.45;animation:wbIn .35s ease-out}
+.wb[hidden]{display:none}
+.wb b{display:block;margin-bottom:2px}
+.wb a{display:inline-block;margin-top:10px;background:#0a0a0a;color:#39ff14;font-weight:800;text-decoration:none;padding:9px 14px;border-radius:999px}
+.wb button{position:absolute;top:6px;right:6px;width:32px;height:32px;border:0;border-radius:50%;background:transparent;font-size:20px;line-height:1;cursor:pointer;color:#0a0a0a}
+@keyframes wbIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+</style>
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="logo" href="#inicio"><svg viewBox="0 0 40 40" aria-hidden="true"><line x1="0" y1="23" x2="11" y2="21" stroke="#f3ead7" stroke-width="2" stroke-linecap="round"/><polygon points="16,4 27,8 38,35 28,35" fill="#f3ead7" opacity=".55"/><polygon points="16,4 28,35 3,35" fill="#39ff14"/><polygon points="16,4 28,35 3,35" fill="none" stroke="#0a0a0a" stroke-width="1.2" stroke-linejoin="round"/><line x1="16" y1="4" x2="28" y2="35" stroke="#0a0a0a" stroke-width="1.2"/></svg>Prisma</a>
+      <p style="margin:6px 0 0">Sites de pedidos para o comércio local.</p>
+    </div>
+    <div>
+      <b>Empresa</b>
+      <ul>
+        <li>Prisma Soluções Digitais</li>
+        <li>Ituverava/SP</li>
+        <li>WhatsApp: (16) 99425-3489</li>
+      </ul>
+    </div>
+    <div>
+      <b>Políticas</b>
+      <ul>
+        <li><a href="politicas.html#termos">Termos de Uso</a></li>
+        <li><a href="politicas.html#privacidade">Política de Privacidade</a></li>
+        <li><a href="politicas.html#cookies">Política de Cookies</a></li>
+      </ul>
+    </div>
+    <div class="cp">© <span id="ano"></span> Prisma. Todos os direitos reservados.</div>
+  </div>
+</footer>
+<div class="wb" id="wb" hidden role="status">
+  <button type="button" id="wbx" aria-label="Fechar mensagem">×</button>
+  <b>Olá! 👋 Aqui é da Prisma.</b>
+  Quer ver como a sua loja pode receber pedidos pelo celular? Fale com a gente, é rapidinho.
+  <br><a id="wba" href="https://wa.me/5516994253489" target="_blank" rel="noopener">Conversar no WhatsApp</a>
+</div>
+<div class="ck" id="ck" hidden role="region" aria-label="Aviso de cookies">
+  <p>Este site não usa cookies de rastreamento nem de publicidade. Guardamos só o necessário para ele funcionar. <a href="politicas.html#cookies">Saiba mais</a></p>
+  <button type="button" id="ckok">Entendi</button>
+</div>
+<a class="wa" id="wa" href="https://wa.me/5516994253489" target="_blank" rel="noopener" aria-label="Chamar no WhatsApp">
+  <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#fff" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.6c-2 0-3.9-.5-5.6-1.5l-.4-.2-3.9 1 1-3.8-.3-.4A10.6 10.6 0 1 1 16 26.6zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5.9-1.7.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.6 3.6 0 0 0-1.1 2.7 6.3 6.3 0 0 0 1.3 3.3 14.4 14.4 0 0 0 5.5 4.9c2 .9 2.8 1 3.9.8a3.3 3.3 0 0 0 2.1-1.5 2.7 2.7 0 0 0 .2-1.5c-.1-.1-.3-.2-.7-.4z"/></svg>
+</a>
+
+<script>
+{
+  /* Troque aqui o número do WhatsApp: 55 + DDD + número, só números */
+  const WHATS = "5516994253489";
+
+  const funcoes = [
+    ["Cardápio online", "Produtos com descrição e preço, separados por categoria, direto no celular do cliente."],
+    ["Painel de pedidos", "Pedidos novos, em andamento e finalizados, com aviso sonoro e atualização automática."],
+    ["Pedidos da mesa", "Lance também os pedidos de quem está comendo no local."],
+    ["Caixa", "Controle do caixa do dia junto com as vendas do site."],
+    ["Estoque automático", "Os ingredientes baixam a cada venda e o sistema avisa o que está acabando."],
+    ["Relatórios", "Faturamento, ticket médio, mais vendidos e vendas por forma de pagamento."],
+    ["Fiado sob controle", "Veja quem comprou a prazo e marque quando o cliente pagar."],
+    ["Promoções, combos e kits", "Ofertas da semana com preço riscado, combos e kits para vender mais."],
+    ["Desconto no Pix e cupons", "Dê desconto para quem paga no Pix e crie cupons para clientes especiais."],
+    ["Conta do cliente", "O cliente acompanha os pedidos dele em \"Meus pedidos\"."],
+    ["Busca de produtos", "Procura por nome, marca, código ou até pelo modelo do carro."],
+    ["Loja aberta ou fechada", "Um botão abre e fecha a loja no site."],
+    ["Relatório em PDF", "Baixe os relatórios em PDF para guardar, imprimir ou mandar para o contador."]
+  ];  const ico = '<svg viewBox="0 0 26 26" aria-hidden="true"><polygon points="13,1.5 25,24 1,24" fill="#39ff14"/><path d="M8.5 16.5l3 3 6-7" fill="none" stroke="#0a0a0a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  document.getElementById("flist").innerHTML = funcoes.map(f => `<li>${ico}<div><b>${f[0]}</b><span>${f[1]}</span></div></li>`).join("");
+
+  const fit = () => document.querySelectorAll(".mk").forEach(m => {
+    const i = m.firstElementChild, k = m.clientWidth / i.offsetWidth;
+    i.style.transform = "scale(" + k + ")";
+    if (!m.classList.contains("fill")) m.style.height = (i.offsetHeight * k) + "px";
+  });
+  const roFit = new ResizeObserver(fit);
+  document.querySelectorAll(".mk").forEach(m => roFit.observe(m));
+  if (document.fonts) document.fonts.ready.then(fit);
+
+  document.querySelectorAll(".price .btn").forEach(b => b.addEventListener("click", () => {
+    document.getElementById("plano").value = b.closest(".price").querySelector("h3").textContent;
+  }));
+
+  const ck = document.getElementById("ck");
+  let visto = false;
+  try { visto = localStorage.getItem("prisma-aviso-cookies") === "ok"; } catch (e) {}
+  if (!visto) ck.hidden = false;
+  document.getElementById("ckok").addEventListener("click", () => {
+    ck.hidden = true;
+    try { localStorage.setItem("prisma-aviso-cookies", "ok"); } catch (e) {}
+  });
+
+  document.getElementById("ano").textContent = new Date().getFullYear();
+
+  const MSG = "Olá! Vim pelo site da Prisma e quero saber mais sobre o sistema de pedidos.";
+  const waLink = "https://wa.me/" + WHATS + "?text=" + encodeURIComponent(MSG);
+  document.getElementById("wa").href = waLink;
+  document.getElementById("wba").href = waLink;
+  const wb = document.getElementById("wb");
+  let fechado = false;
+  try { fechado = sessionStorage.getItem("prisma-balao") === "fechado"; } catch (e) {}
+  const mostrar = () => { if (!fechado) wb.hidden = false; };
+  const fechar = () => { wb.hidden = true; fechado = true; try { sessionStorage.setItem("prisma-balao", "fechado"); } catch (e) {} };
+  document.getElementById("wbx").addEventListener("click", fechar);
+  document.getElementById("wba").addEventListener("click", fechar);
+  const agendar = () => setTimeout(mostrar, 4000);
+  if (document.getElementById("ck").hidden) agendar();
+  else document.getElementById("ckok").addEventListener("click", () => setTimeout(mostrar, 1500));
+
+  document.getElementById("f").addEventListener("submit", e => {
+    e.preventDefault();
+    const v = id => document.getElementById(id).value.trim();
+    const txt = `Olá! Quero conhecer a Prisma.\nNome: ${v("nome")}\nLoja: ${v("loja")}\nTipo: ${v("tipo")}\nPlano: ${v("plano")}` + (v("msg") ? `\nMensagem: ${v("msg")}` : "");
+    const url = "https://wa.me/" + WHATS + "?text=" + encodeURIComponent(txt);
+    const a = document.createElement("a");
+    a.href = url; a.target = "_blank"; a.rel = "noopener";
+    document.body.appendChild(a); a.click(); a.remove();
+    document.getElementById("fs").textContent = "Se o WhatsApp não abriu, toque no botão verde no canto da tela.";
+  });
+}
+</script>
+</body>
+</html>
