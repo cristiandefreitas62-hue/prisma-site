@@ -46,7 +46,7 @@ function ler(chave, padrao) { try { const v = localStorage.getItem(chaveLocal(ch
 const PAGINA_CLIENTE = !/(admin|prisma)\.html$/.test(location.pathname);
 function telaSemLoja(titulo, texto) {
   document.body.className = "";
-  document.body.innerHTML = `<div class="sem-loja"><img src="assets/img/logo.svg" alt="Prisma"><h1>${esc(titulo)}</h1><p>${esc(texto)}</p></div>`;
+  document.body.innerHTML = `<div class="sem-loja"><img src="logo.svg" alt="Prisma"><h1>${esc(titulo)}</h1><p>${esc(texto)}</p></div>`;
 }
 if (PAGINA_CLIENTE && (!LOJA || !configOk)) {
   document.addEventListener("DOMContentLoaded", () => telaSemLoja(
