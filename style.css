@@ -280,3 +280,5 @@ body.claro{background:#fff;color:#1a1a1a;--txt:#1a1a1a;--txt2:#666;--linha:#e4e4
 .sem-loja img{width:110px;height:110px;border-radius:26px;box-shadow:0 0 30px rgba(169,59,255,.45)}
 .sem-loja h1{font-family:"Bebas Neue","Poppins",sans-serif;font-size:40px;letter-spacing:1px;color:var(--branco);margin:18px 0 6px}
 .sem-loja p{color:var(--cinza)}
+
+.btn-sem-loja{display:inline-block;margin-top:22px;padding:12px 22px;border-radius:99px;background:var(--preto3);color:var(--branco);text-decoration:none;font-weight:700;border:1px solid #3a3446}

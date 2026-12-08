@@ -43,10 +43,10 @@ function guardar(chave, valor) { try { localStorage.setItem(chaveLocal(chave), J
 function ler(chave, padrao) { try { const v = localStorage.getItem(chaveLocal(chave)); return v ? JSON.parse(v) : padrao; } catch (e) { return padrao; } }
 
 // páginas do cliente sem loja escolhida: mostra um aviso
-const PAGINA_CLIENTE = !/(admin|prisma)\.html$/.test(location.pathname);
+const PAGINA_CLIENTE = !/\/(admin|prisma)(\.html)?\/?$/.test(location.pathname);
 function telaSemLoja(titulo, texto) {
   document.body.className = "";
-  document.body.innerHTML = `<div class="sem-loja"><img src="logo.svg" alt="Prisma"><h1>${esc(titulo)}</h1><p>${esc(texto)}</p></div>`;
+  document.body.innerHTML = `<div class="sem-loja"><img src="logo.svg" alt="Prisma"><h1>${esc(titulo)}</h1><p>${esc(texto)}</p><a class="btn-sem-loja" href="admin.html">🔐 Entrar no painel</a></div>`;
 }
 if (PAGINA_CLIENTE && (!LOJA || !configOk)) {
   document.addEventListener("DOMContentLoaded", () => telaSemLoja(

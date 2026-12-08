@@ -23,6 +23,6 @@ Cores: fundo preto, creme e roxo neon. Linguagem neutra (serve para qualquer tip
 | `banco.sql` | Código do banco (roda uma vez no Supabase) |
 
 ## Segurança
-- Só a chave **pública** do Supabase fica no `assets/js/config.js`. Nunca a chave secreta / service_role.
+- Só a chave **pública** do Supabase fica no `config.js`. Nunca a chave secreta / service_role.
 - O total do pedido é calculado no banco (função `criar_pedido`).
 - Cada loja só vê e só mexe nas próprias coisas.
