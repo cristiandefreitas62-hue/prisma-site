@@ -12,7 +12,7 @@ const num = v => { const n = parseFloat(String(v ?? "").replace(/\s/g, "").repla
 async function iniciar() {
   if (!banco) { $("semConfig").classList.remove("escondido"); return; }
   const { data } = await banco.auth.getSession();
-  if (data.session) entrar(); else $("telaLogin").classList.remove("escondido");
+  if (data.session) entrar(); else location.href = "admin.html";   // o login é um só
 }
 $("entrar").onclick = async () => {
   $("erroLogin").textContent = ""; $("entrar").disabled = true;
@@ -22,16 +22,11 @@ $("entrar").onclick = async () => {
   entrar();
 };
 $("senha").addEventListener("keydown", e => { if (e.key === "Enter") $("entrar").click(); });
-$("sair").onclick = async () => { await banco.auth.signOut(); location.reload(); };
+$("sair").onclick = async () => { await banco.auth.signOut(); location.href = "admin.html"; };
 
 async function entrar() {
   const { data: ok } = await banco.rpc("eh_prisma");
-  if (!ok) {
-    $("telaLogin").classList.remove("escondido");
-    $("erroLogin").textContent = "Este e-mail não é da administradora da Prisma.";
-    await banco.auth.signOut();
-    return;
-  }
+  if (!ok) { location.href = "admin.html"; return; }   // e-mail de loja: vai para o painel da loja
   $("telaLogin").classList.add("escondido");
   $("telaLojas").classList.remove("escondido");
   $("sair").classList.remove("escondido");
@@ -63,7 +58,7 @@ function desenhar() {
       </span>
       <span class="acoes-mini">
         <button class="mini sal" data-copiar="${esc(cat)}">📋 Link do catálogo</button>
-        <a class="mini sal" href="${esc(pai)}" target="_blank" style="text-decoration:none">🔐 Abrir painel</a>
+        <a class="mini sal" href="${esc(pai)}" style="text-decoration:none">🔐 Abrir painel da loja</a>
         <button class="mini sal" data-acao="editar">Editar</button>
         <button class="mini del" data-acao="apagar">Apagar</button>
       </span></div>`;

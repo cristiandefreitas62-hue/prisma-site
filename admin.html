@@ -27,14 +27,15 @@
 <!-- Login -->
 <div class="login escondido" id="telaLogin">
   <div class="cartao">
-    <h2 style="color:var(--amarelo-texto,var(--amarelo))">Entrar no painel</h2>
+    <h2 style="color:var(--amarelo-texto,var(--amarelo))">Entrar</h2>
+    <p class="dica" style="margin-bottom:6px">Painel da loja e painel da administradora: é o mesmo login.</p>
     <label for="email">E-mail</label>
     <input class="campo" id="email" type="email" autocomplete="username">
     <label for="senha">Senha</label>
     <input class="campo" id="senha" type="password" autocomplete="current-password">
     <p class="erro" id="erroLogin"></p>
     <button class="btn-principal" id="entrar">Entrar</button>
-    <p class="dica" style="margin-top:10px;text-align:center">Use o e-mail e a senha que a Prisma liberou para a sua loja.</p>
+    <p class="dica" style="margin-top:10px;text-align:center">Use o e-mail e a senha que a Prisma liberou para você.</p>
   </div>
 </div>
 
@@ -47,6 +48,7 @@
   <div class="barra-adm">
     <label class="chave"><input type="checkbox" id="chaveLoja"><span id="textoLoja">Loja aberta</span></label>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn-sec escondido" id="voltarPrisma">✦ Painel Prisma</button>
       <a class="btn-sec" href="index.html" style="text-decoration:none" target="_blank">🛍️ Ver catálogo</a>
       <button class="btn-sec" id="somLiga">🔔 Som ligado</button>
       <button class="btn-sec" id="sair">Sair</button>

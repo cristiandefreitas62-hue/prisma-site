@@ -87,9 +87,15 @@ $("entrar").onclick = async () => {
   entrarPainel();
 };
 $("senha").addEventListener("keydown", e => { if (e.key === "Enter") $("entrar").click(); });
-$("sair").onclick = async () => { await banco.auth.signOut(); location.reload(); };
+$("sair").onclick = async () => { sessionStorage.removeItem("prisma_na_loja"); await banco.auth.signOut(); location.href = "admin.html"; };
+$("voltarPrisma").onclick = () => { sessionStorage.removeItem("prisma_na_loja"); location.href = "prisma.html"; };
 
 async function entrarPainel() {
+  // administradora da Prisma: vai para o painel dela (a não ser que tenha aberto o painel de uma loja)
+  const { data: souPrisma } = await banco.rpc("eh_prisma");
+  const pediuLoja = new URLSearchParams(location.search).has("loja") || sessionStorage.getItem("prisma_na_loja") === "1";
+  if (souPrisma && !pediuLoja) { location.href = "prisma.html"; return; }
+  if (souPrisma) { sessionStorage.setItem("prisma_na_loja", "1"); $("voltarPrisma").classList.remove("escondido"); }
   // lojas que este e-mail pode usar
   const { data: lista } = await banco.from("lojas").select("id,slug,nome,plano,mensalidade,vencimento_dia,ativa").order("nome");
   minhasLojas = lista || [];
@@ -100,7 +106,7 @@ async function entrarPainel() {
     return;
   }
   lojaInfo = minhasLojas.find(l => l.slug === LOJA);
-  if (!lojaInfo) { trocarLoja(minhasLojas[0].slug); location.href = "admin.html"; return; }   // abre a primeira loja
+  if (!lojaInfo) { trocarLoja(minhasLojas[0].slug); location.href = "admin.html?loja=" + minhasLojas[0].slug; return; }   // abre a primeira loja
   const { data: ok } = await banco.rpc("is_admin");
   if (!ok) {
     await banco.auth.signOut();
@@ -114,7 +120,7 @@ async function entrarPainel() {
     const sel = $("selLoja");
     sel.innerHTML = minhasLojas.map(l => `<option value="${esc(l.slug)}" ${l.slug === LOJA ? "selected" : ""}>${esc(l.nome)}</option>`).join("");
     sel.classList.remove("escondido");
-    sel.onchange = () => { trocarLoja(sel.value); location.href = "admin.html"; };
+    sel.onchange = () => { trocarLoja(sel.value); location.href = "admin.html?loja=" + sel.value; };
   }
   $("telaLogin").classList.add("escondido");
   $("telaPainel").classList.remove("escondido");
