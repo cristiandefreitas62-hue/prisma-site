@@ -5,25 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Painel Prisma</title>
-<meta name="theme-color" content="#0b0a0e">
+<meta name="theme-color" content="#000000">
 <link rel="icon" href="icone.png">
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="variables.css?v=p4">
-<link rel="stylesheet" href="style.css?v=p4">
-<link rel="stylesheet" href="admin.css?v=p4">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="variables.css?v=p5">
+<link rel="stylesheet" href="style.css?v=p5">
+<link rel="stylesheet" href="admin.css?v=p5">
 <style>
   body{padding:0;background:var(--preto)}
   .app{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
   /* menu lateral */
   .lateral{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px;padding:22px 14px;
-    background:linear-gradient(180deg,#120f18 0%,#0b0a0e 100%);border-right:1px solid #241f2c}
+    background:linear-gradient(180deg,#08070b 0%,#000000 100%);border-right:1px solid #241f2c}
   .lateral .marca-lat{display:flex;align-items:center;gap:10px;padding:0 8px 18px;border-bottom:1px solid #241f2c;margin-bottom:10px}
   .lateral .marca-lat img{width:44px;height:44px;border-radius:12px;box-shadow:0 0 18px rgba(169,59,255,.4)}
-  .lateral .marca-lat b{display:block;font-family:"Bebas Neue",sans-serif;font-size:28px;letter-spacing:2px;color:var(--branco);line-height:1}
+  .lateral .marca-lat b{display:block;font-family:var(--fonte-titulo);font-size:28px;letter-spacing:2px;color:var(--branco);line-height:1}
   .lateral .marca-lat small{color:var(--cinza);font-size:12px}
   .item-menu{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-radius:12px;background:transparent;
     color:var(--cinza);font-weight:600;font-size:15px;text-align:left;transition:.15s}
-  .item-menu:hover{background:#1a1622;color:var(--branco)}
+  .item-menu:hover{background:#121017;color:var(--branco)}
   .item-menu.ativa{background:rgba(169,59,255,.14);color:var(--branco);box-shadow:inset 3px 0 0 var(--amarelo)}
   .item-menu .ic{width:22px;text-align:center;font-size:17px}
   .item-menu .cont{margin-left:auto;background:var(--preto3);color:var(--branco);border-radius:99px;font-size:12px;padding:1px 8px}
@@ -33,17 +33,17 @@
   /* conteúdo */
   main.principal{padding:28px clamp(16px,3vw,40px) 60px;min-width:0;max-width:1240px;margin:0;width:100%}
   .cab{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:22px}
-  .cab h1{font-family:"Bebas Neue",sans-serif;font-size:42px;letter-spacing:1px;color:var(--branco);line-height:1}
+  .cab h1{font-family:var(--fonte-titulo);font-size:42px;letter-spacing:1px;color:var(--branco);line-height:1}
   .cab p{color:var(--cinza);margin-top:4px}
   .cards-p{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:22px}
-  .card-p{background:linear-gradient(160deg,#1a1622,#131118);border:1px solid #2a2433;border-radius:18px;padding:18px}
+  .card-p{background:linear-gradient(160deg,#121017,#0a090d);border:1px solid #2a2433;border-radius:18px;padding:18px}
   .card-p .rot{color:var(--cinza);font-size:13px;font-weight:600}
   .card-p .val{font-size:28px;font-weight:800;color:var(--branco);margin-top:6px}
   .card-p .sub{color:var(--cinza);font-size:12px;margin-top:2px}
   .card-p.destaque{border-color:rgba(169,59,255,.55);box-shadow:0 0 26px -10px rgba(169,59,255,.7)}
   .card-p.destaque .val{color:var(--amarelo-texto)}
   .duas-col{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-  .painel-p{background:#131118;border:1px solid #2a2433;border-radius:18px;padding:18px;margin-bottom:14px}
+  .painel-p{background:#0a090d;border:1px solid #2a2433;border-radius:18px;padding:18px;margin-bottom:14px}
   .painel-p h2{font-size:17px;color:var(--branco);margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
   .lin{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #221e29}
   .lin:last-child{border-bottom:0}
@@ -55,7 +55,7 @@
   .selo.ok{background:#10251b;color:#6fe3a6}.selo.off{background:#2a1212;color:#ff8a8a}
   .selo.plano{background:rgba(169,59,255,.16);color:var(--amarelo-texto)}
   .selo.hoje{background:var(--amarelo);color:#fff}.selo.atras{background:#2a1212;color:#ff8a8a}
-  .loja-card{background:#131118;border:1px solid #2a2433;border-radius:18px;padding:16px 18px;margin-bottom:12px;
+  .loja-card{background:#0a090d;border:1px solid #2a2433;border-radius:18px;padding:16px 18px;margin-bottom:12px;
     display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}
   .loja-card.desl{opacity:.6}
   .loja-card h3{font-size:18px;color:var(--branco);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -74,15 +74,15 @@
   .selo.pago{background:#10251b;color:#6fe3a6}
   .bt-receber{background:var(--amarelo);color:#fff;border-radius:10px;padding:7px 12px;font-weight:700;font-size:13px;margin-left:6px}
   .bt-receber.desf{background:var(--preto3);color:var(--cinza)}
-  .hist td{background:#100e14;color:var(--cinza);font-size:13px}
+  .hist td{background:#060509;color:var(--cinza);font-size:13px}
   .topo-movel{display:none}
   @media(max-width:860px){
     .app{grid-template-columns:1fr}
     .lateral{position:fixed;left:0;top:0;bottom:0;width:260px;z-index:60;transform:translateX(-100%);transition:transform .2s}
     .lateral.aberta{transform:none;box-shadow:0 0 40px rgba(0,0,0,.7)}
-    .topo-movel{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid #241f2c;position:sticky;top:0;background:#0b0a0e;z-index:50}
+    .topo-movel{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid #241f2c;position:sticky;top:0;background:#000000;z-index:50}
     .topo-movel img{width:34px;height:34px;border-radius:9px}
-    .topo-movel b{font-family:"Bebas Neue",sans-serif;font-size:24px;letter-spacing:1.5px;color:var(--branco)}
+    .topo-movel b{font-family:var(--fonte-titulo);font-size:24px;letter-spacing:1.5px;color:var(--branco)}
     .topo-movel button{margin-left:auto;background:var(--preto3);color:var(--branco);border-radius:10px;padding:8px 12px;font-size:18px}
     .duas-col{grid-template-columns:1fr}
     .cards-p{grid-template-columns:1fr 1fr}
@@ -172,9 +172,9 @@
 
 <div class="toast escondido" id="toast"></div>
 
-<script src="config.js?v=p4"></script>
+<script src="config.js?v=p5"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="comum.js?v=p4"></script>
-<script src="prisma.js?v=p4"></script>
+<script src="comum.js?v=p5"></script>
+<script src="prisma.js?v=p5"></script>
 </body>
 </html>

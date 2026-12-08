@@ -7,13 +7,13 @@
   --branco:#ffffff; --cinza:#b8b8b8; --cinza2:#e9e9e9;
   --verde:#25d366; --vermelho:#e5484d;
   --raio:14px;
-  --fonte-titulo:"Bebas Neue","Poppins",sans-serif;
-  --fonte-texto:"Poppins",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --fonte-titulo:"Cormorant Garamond",Georgia,serif;
+  --fonte-texto:"Times New Roman",Times,serif;
 }
 
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth;scroll-padding-top:120px;color-scheme:dark}
-body{font-family:"Poppins",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--preto);color:var(--branco);line-height:1.4;padding-bottom:96px}
+body{font-family:var(--fonte-texto);background:var(--preto);color:var(--branco);line-height:1.4;padding-bottom:96px}
 button{font:inherit;cursor:pointer;border:0}
 input,select,textarea{font:inherit}
 a{color:inherit}
@@ -26,7 +26,7 @@ a{color:inherit}
 .topo{background:var(--preto);background-image:radial-gradient(circle at 85% 0,rgba(169,59,255,.25),transparent 55%);padding:22px 18px 18px;border-bottom:4px solid var(--amarelo)}
 .topo-inner{max-width:900px;margin:0 auto;display:flex;gap:16px;align-items:center}
 .topo img{width:112px;height:112px;border-radius:22px;border:3px solid var(--amarelo);flex-shrink:0;object-fit:cover}
-.marca{font-family:"Bebas Neue","Poppins",sans-serif;font-size:42px;line-height:.95;color:var(--amarelo);letter-spacing:1px}
+.marca{font-family:var(--fonte-titulo);font-size:42px;line-height:.95;color:var(--amarelo);letter-spacing:1px}
 .slogan{font-weight:700;margin-top:6px}
 .frase{color:var(--cinza);font-size:14px;font-style:italic}
 .status-loja{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:13px;font-weight:600;background:var(--preto3);padding:4px 10px;border-radius:99px}
@@ -46,7 +46,7 @@ a{color:inherit}
 .busca input:focus{outline:none;border-color:var(--amarelo)}
 
 main{max-width:900px;margin:0 auto;padding:6px 14px 20px}
-.secao h2{font-family:"Bebas Neue","Poppins",sans-serif;font-size:30px;letter-spacing:.5px;color:#fff;background:var(--amarelo);display:inline-block;padding:2px 14px 0;margin:26px 0 12px;transform:rotate(-1.5deg);border-radius:4px}
+.secao h2{font-family:var(--fonte-titulo);font-size:30px;letter-spacing:.5px;color:#fff;background:var(--amarelo);display:inline-block;padding:2px 14px 0;margin:26px 0 12px;transform:rotate(-1.5deg);border-radius:4px}
 .lista{display:grid;gap:10px}
 @media(min-width:700px){.lista{grid-template-columns:1fr 1fr}}
 .item{background:var(--preto2);border:1px solid var(--preto3);border-radius:var(--raio);padding:14px;display:flex;gap:12px;align-items:center}
@@ -139,7 +139,7 @@ footer a{color:var(--amarelo)}
 .etapas li.feita .bola{background:var(--amarelo);color:#fff;font-weight:800}
 .etapas li.atual{color:var(--amarelo);font-weight:700}
 .cancelado{color:#ff8a8d;font-weight:700;margin-top:10px}
-.num-pedido{font-family:"Bebas Neue","Poppins",sans-serif;font-size:44px;color:var(--amarelo);line-height:1}
+.num-pedido{font-family:var(--fonte-titulo);font-size:44px;color:var(--amarelo);line-height:1}
 
 /* Promoções */
 .preco-antigo{color:var(--cinza);text-decoration:line-through;font-weight:600;font-size:13px;margin-right:6px}
@@ -168,7 +168,7 @@ footer#rodape a{color:#e9e9e9;text-decoration:none}
 footer#rodape p{margin:8px 0}
 .rodape-mascote{width:92px;height:92px;border-radius:50%;border:3px solid var(--amarelo);display:block;margin:0 auto 12px;object-fit:cover}
 .rodape-marca{font-size:16px}
-.rodape-marca span{font-family:"Bebas Neue","Poppins",sans-serif;letter-spacing:1px;font-size:20px;color:var(--branco)}
+.rodape-marca span{font-family:var(--fonte-titulo);letter-spacing:1px;font-size:20px;color:var(--branco)}
 .rodape-marca em{color:var(--cinza)}
 footer#rodape a.rodape-politica{text-decoration:underline;text-underline-offset:3px;color:#fff}
 
@@ -278,7 +278,7 @@ body.claro{background:#fff;color:#1a1a1a;--txt:#1a1a1a;--txt2:#666;--linha:#e4e4
 .rodape-prisma a{color:var(--amarelo-texto);text-decoration:none;font-weight:700}
 .sem-loja{max-width:440px;margin:18vh auto 0;padding:0 24px;text-align:center}
 .sem-loja img{width:110px;height:110px;border-radius:26px;box-shadow:0 0 30px rgba(169,59,255,.45)}
-.sem-loja h1{font-family:"Bebas Neue","Poppins",sans-serif;font-size:40px;letter-spacing:1px;color:var(--branco);margin:18px 0 6px}
+.sem-loja h1{font-family:var(--fonte-titulo);font-size:40px;letter-spacing:1px;color:var(--branco);margin:18px 0 6px}
 .sem-loja p{color:var(--cinza)}
 
 .btn-sem-loja{display:inline-block;margin-top:22px;padding:12px 22px;border-radius:99px;background:var(--preto3);color:var(--branco);text-decoration:none;font-weight:700;border:1px solid #3a3446}

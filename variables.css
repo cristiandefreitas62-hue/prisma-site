@@ -1,11 +1,14 @@
-/* Prisma — cores, fontes e medidas (fundo preto, creme e roxo neon).
-   Para mudar uma cor do sistema inteiro, troque aqui. */
+/* Prisma — cores, fontes e medidas (all black, creme e roxo neon).
+   Para mudar uma cor ou fonte do sistema inteiro, troque aqui. */
 :root{
-  --preto:#0b0a0e; --preto2:#16141b; --preto3:#2a2632;
+  --preto:#000000; --preto2:#0c0b0e; --preto3:#1c1a21;
   --amarelo:#a93bff; --amarelo2:#d2a8ff; --amarelo-texto:#c47bff;   /* "amarelo" aqui é o roxo neon (nome antigo das variáveis) */
   --branco:#f3ebdd; --cinza:#b3aa9b; --cinza2:#e9e1d3;
   --verde:#25d366; --vermelho:#e5484d;
   --raio:14px;
-  --fonte-titulo:"Bebas Neue","Poppins",sans-serif;
-  --fonte-texto:"Poppins",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --fonte-titulo:"Cormorant Garamond",Georgia,serif;    /* títulos */
+  --fonte-texto:"Times New Roman",Times,serif;          /* resto do texto */
 }
+/* títulos sempre na fonte de título */
+h1,h2,h3,h4,.marca,.marca-mini,.titulo-etapa,.titulo-serif{font-family:var(--fonte-titulo);font-weight:700;letter-spacing:.3px}
+button,input,select,textarea{font-family:var(--fonte-texto)}

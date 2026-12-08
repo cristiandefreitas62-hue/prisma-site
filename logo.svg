@@ -8,7 +8,7 @@
       <stop offset="0" stop-color="#c47bff"/><stop offset="1" stop-color="#7a2bff"/>
     </linearGradient>
   </defs>
-  <rect width="120" height="120" rx="26" fill="#0b0a0e"/>
+  <rect width="120" height="120" rx="26" fill="#000000"/>
   <path d="M8 72 L46 62" stroke="#f3ebdd" stroke-width="2.4" stroke-linecap="round"/>
   <g filter="url(#brilho)" stroke-linecap="round">
     <path d="M58 64 L112 44" stroke="#e2c4ff" stroke-width="2.4"/>

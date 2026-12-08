@@ -42,7 +42,7 @@ body{padding-bottom:30px}
 .ped.chegou{animation:pisca 1.2s ease-in-out 4}
 @keyframes pisca{50%{box-shadow:0 0 0 3px rgba(169,59,255,.5)}}
 .ped-topo{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
-.ped-num{font-family:"Bebas Neue",sans-serif;font-size:32px;color:var(--amarelo-texto,var(--amarelo));line-height:1}
+.ped-num{font-family:var(--fonte-titulo);font-size:32px;color:var(--amarelo-texto,var(--amarelo));line-height:1}
 .ped ul{list-style:none;margin:8px 0;padding:8px 0;border-top:1px dashed var(--preto3);border-bottom:1px dashed var(--preto3)}
 .ped li{padding:3px 0}
 .cod{background:var(--preto3);color:var(--amarelo-texto,var(--amarelo));font-weight:800;font-size:12px;padding:1px 7px;border-radius:6px}
@@ -101,7 +101,7 @@ body{padding-bottom:30px}
 }
 
 /* Cardápio no estilo Ponto Car */
-.titulo-serif{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:26px;color:#fff!important}
+.titulo-serif{font-family:var(--fonte-titulo);font-weight:700;font-size:26px;color:#fff!important}
 .info{background:rgba(169,59,255,.07);border:1px solid rgba(169,59,255,.5);border-radius:12px;padding:12px 14px;margin-top:14px;font-size:14px;line-height:1.6}
 .cat-linha{display:flex;gap:8px;align-items:center;margin-top:10px}
 .cat-linha .campo{flex:1}
