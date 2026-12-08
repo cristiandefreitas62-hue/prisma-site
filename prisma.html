@@ -4,68 +4,167 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Prisma | Lojas</title>
+<title>Painel Prisma</title>
 <meta name="theme-color" content="#0b0a0e">
 <link rel="icon" href="icone.png">
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="variables.css?v=p2">
-<link rel="stylesheet" href="style.css?v=p2">
-<link rel="stylesheet" href="admin.css?v=p2">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="variables.css?v=p3">
+<link rel="stylesheet" href="style.css?v=p3">
+<link rel="stylesheet" href="admin.css?v=p3">
+<style>
+  body{padding:0;background:var(--preto)}
+  .app{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
+  /* menu lateral */
+  .lateral{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px;padding:22px 14px;
+    background:linear-gradient(180deg,#120f18 0%,#0b0a0e 100%);border-right:1px solid #241f2c}
+  .lateral .marca-lat{display:flex;align-items:center;gap:10px;padding:0 8px 18px;border-bottom:1px solid #241f2c;margin-bottom:10px}
+  .lateral .marca-lat img{width:44px;height:44px;border-radius:12px;box-shadow:0 0 18px rgba(169,59,255,.4)}
+  .lateral .marca-lat b{display:block;font-family:"Bebas Neue",sans-serif;font-size:28px;letter-spacing:2px;color:var(--branco);line-height:1}
+  .lateral .marca-lat small{color:var(--cinza);font-size:12px}
+  .item-menu{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-radius:12px;background:transparent;
+    color:var(--cinza);font-weight:600;font-size:15px;text-align:left;transition:.15s}
+  .item-menu:hover{background:#1a1622;color:var(--branco)}
+  .item-menu.ativa{background:rgba(169,59,255,.14);color:var(--branco);box-shadow:inset 3px 0 0 var(--amarelo)}
+  .item-menu .ic{width:22px;text-align:center;font-size:17px}
+  .item-menu .cont{margin-left:auto;background:var(--preto3);color:var(--branco);border-radius:99px;font-size:12px;padding:1px 8px}
+  .item-menu .cont.alerta-n{background:var(--amarelo);color:#fff}
+  .lateral .rodape-lat{margin-top:auto;padding:14px 8px 0;border-top:1px solid #241f2c;font-size:12px;color:var(--cinza);word-break:break-all}
+  .lateral .rodape-lat button{margin-top:10px;width:100%}
+  /* conteúdo */
+  main.principal{padding:28px clamp(16px,3vw,40px) 60px;min-width:0;max-width:1240px;margin:0;width:100%}
+  .cab{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+  .cab h1{font-family:"Bebas Neue",sans-serif;font-size:42px;letter-spacing:1px;color:var(--branco);line-height:1}
+  .cab p{color:var(--cinza);margin-top:4px}
+  .cards-p{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:22px}
+  .card-p{background:linear-gradient(160deg,#1a1622,#131118);border:1px solid #2a2433;border-radius:18px;padding:18px}
+  .card-p .rot{color:var(--cinza);font-size:13px;font-weight:600}
+  .card-p .val{font-size:28px;font-weight:800;color:var(--branco);margin-top:6px}
+  .card-p .sub{color:var(--cinza);font-size:12px;margin-top:2px}
+  .card-p.destaque{border-color:rgba(169,59,255,.55);box-shadow:0 0 26px -10px rgba(169,59,255,.7)}
+  .card-p.destaque .val{color:var(--amarelo-texto)}
+  .duas-col{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .painel-p{background:#131118;border:1px solid #2a2433;border-radius:18px;padding:18px;margin-bottom:14px}
+  .painel-p h2{font-size:17px;color:var(--branco);margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .lin{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #221e29}
+  .lin:last-child{border-bottom:0}
+  .lin .nm{font-weight:700;color:var(--branco)}
+  .lin .dc{color:var(--cinza);font-size:13px}
+  .barra-bg{height:6px;border-radius:99px;background:#221e29;margin-top:6px;overflow:hidden}
+  .barra-bg i{display:block;height:100%;background:linear-gradient(90deg,#7a2bff,#c47bff);border-radius:99px}
+  .selo{display:inline-block;font-size:11px;font-weight:800;padding:2px 9px;border-radius:99px;letter-spacing:.3px}
+  .selo.ok{background:#10251b;color:#6fe3a6}.selo.off{background:#2a1212;color:#ff8a8a}
+  .selo.plano{background:rgba(169,59,255,.16);color:var(--amarelo-texto)}
+  .selo.hoje{background:var(--amarelo);color:#fff}.selo.atras{background:#2a1212;color:#ff8a8a}
+  .loja-card{background:#131118;border:1px solid #2a2433;border-radius:18px;padding:16px 18px;margin-bottom:12px;
+    display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}
+  .loja-card.desl{opacity:.6}
+  .loja-card h3{font-size:18px;color:var(--branco);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .loja-card .inf{color:var(--cinza);font-size:13px;margin-top:4px}
+  .loja-card .nums{display:flex;gap:18px;margin-top:10px;flex-wrap:wrap}
+  .loja-card .nums div{font-size:12px;color:var(--cinza)}
+  .loja-card .nums b{display:block;font-size:17px;color:var(--branco)}
+  .loja-card .bts{display:flex;flex-direction:column;gap:6px;min-width:170px}
+  .loja-card .bts .mini{width:100%;text-align:center;text-decoration:none;padding:9px 10px}
+  .busca-p{max-width:340px}
+  .tabela-p{width:100%;border-collapse:collapse}
+  .tabela-p th,.tabela-p td{padding:11px 8px;border-bottom:1px solid #221e29;text-align:left;font-size:14px}
+  .tabela-p th{color:var(--cinza);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+  .tabela-p .dir{text-align:right;white-space:nowrap}
+  .vazio-p{color:var(--cinza);text-align:center;padding:30px 10px}
+  .topo-movel{display:none}
+  @media(max-width:860px){
+    .app{grid-template-columns:1fr}
+    .lateral{position:fixed;left:0;top:0;bottom:0;width:260px;z-index:60;transform:translateX(-100%);transition:transform .2s}
+    .lateral.aberta{transform:none;box-shadow:0 0 40px rgba(0,0,0,.7)}
+    .topo-movel{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid #241f2c;position:sticky;top:0;background:#0b0a0e;z-index:50}
+    .topo-movel img{width:34px;height:34px;border-radius:9px}
+    .topo-movel b{font-family:"Bebas Neue",sans-serif;font-size:24px;letter-spacing:1.5px;color:var(--branco)}
+    .topo-movel button{margin-left:auto;background:var(--preto3);color:var(--branco);border-radius:10px;padding:8px 12px;font-size:18px}
+    .duas-col{grid-template-columns:1fr}
+    .cards-p{grid-template-columns:1fr 1fr}
+    .card-p .val{font-size:22px}
+    .loja-card{grid-template-columns:1fr}
+    .loja-card .bts{flex-direction:row;flex-wrap:wrap;min-width:0}
+    .loja-card .bts .mini{width:auto;flex:1}
+  }
+</style>
 </head>
 <body>
-<header class="topo" style="padding:14px 18px">
-  <div class="topo-inner">
-    <img src="logo.svg" alt="" class="logo-prisma" style="width:52px;height:52px">
-    <div style="flex:1"><div class="marca" style="font-size:30px">PRISMA</div><div class="frase">Lojas clientes</div></div>
-    <button class="btn-sec escondido" id="sair">Sair</button>
-  </div>
-</header>
 
-<div class="login escondido" id="telaLogin">
-  <div class="cartao">
-    <h2 style="color:var(--amarelo-texto)">Entrar (administradora)</h2>
-    <label for="email">E-mail</label>
-    <input class="campo" id="email" type="email" autocomplete="username">
-    <label for="senha">Senha</label>
-    <input class="campo" id="senha" type="password" autocomplete="current-password">
-    <p class="erro" id="erroLogin"></p>
-    <button class="btn-principal" id="entrar">Entrar</button>
-  </div>
+<div class="topo-movel escondido" id="topoMovel">
+  <img src="logo.svg" alt=""><b>PRISMA</b>
+  <button id="abrirMenu" aria-label="Abrir menu">☰</button>
 </div>
 
-<div class="login escondido" id="semConfig">
-  <div class="cartao"><p>Falta preencher o arquivo <strong>config.js</strong>.</p></div>
-</div>
+<div class="app escondido" id="app">
+  <aside class="lateral" id="lateral">
+    <div class="marca-lat"><img src="logo.svg" alt=""><div><b>PRISMA</b><small>Painel da administradora</small></div></div>
+    <button class="item-menu ativa" data-sec="geral"><span class="ic">✦</span>Visão geral</button>
+    <button class="item-menu" data-sec="lojas"><span class="ic">🏪</span>Lojas<span class="cont" id="nLojas">0</span></button>
+    <button class="item-menu" data-sec="nova"><span class="ic">➕</span><span id="txtNova">Nova loja</span></button>
+    <button class="item-menu" data-sec="mensalidades"><span class="ic">💳</span>Mensalidades<span class="cont escondido" id="nVence"></span></button>
+    <a class="item-menu" href="https://prisma-site-a9z.pages.dev" target="_blank" style="text-decoration:none"><span class="ic">🌐</span>Site da Prisma</a>
+    <div class="rodape-lat"><span id="meuEmail"></span><button class="btn-sec" id="sair">Sair</button></div>
+  </aside>
 
-<section class="sec escondido" id="telaLojas">
-  <div class="bloco">
-    <h3 class="titulo-serif" id="formTitulo">➕ Nova loja</h3>
-    <div class="grade-form">
-      <div><label>Nome da loja</label><input class="campo" id="lNome" maxlength="60" placeholder="Ex.: Ateliê da Luzia"></div>
-      <div><label>Link <span class="dica">(só letras minúsculas, números e hífen)</span></label><input class="campo" id="lSlug" maxlength="40" placeholder="ex.: atelie-da-luzia"></div>
-      <div><label>Plano</label>
-        <select class="campo" id="lPlano"><option>Essencial</option><option>Premium</option><option>Compra única</option></select></div>
-      <div><label>Mensalidade (R$) <span class="dica">(0 = sem lembrete)</span></label><input class="campo" id="lMens" inputmode="decimal" placeholder="59,90"></div>
-      <div><label>Dia do vencimento</label><input class="campo" id="lVenc" inputmode="numeric" value="10"></div>
-      <div><label class="check" style="margin-top:30px"><input type="checkbox" id="lAtiva" checked> Loja no ar</label></div>
-      <div class="largo"><label>E-mails que entram no painel da loja <span class="dica">(um por linha)</span></label><textarea class="campo" id="lEmails" rows="2"></textarea></div>
-    </div>
-    <p class="dica" id="lLink"></p>
-    <p class="erro" id="lErro"></p>
-    <div class="linha-form">
-      <button class="btn-principal curto" id="lSalvar">Salvar loja</button>
-      <button class="btn-sec escondido" id="lCancelar">Cancelar edição</button>
-    </div>
-    <p class="dica" style="margin-top:10px">💡 A senha de cada e-mail é criada no Supabase: <strong>Authentication → Users → Add user → Create new user</strong> (marque "Auto Confirm User").</p>
-  </div>
-  <div id="listaLojas"><p class="vazio">Carregando...</p></div>
-</section>
+  <main class="principal">
+    <!-- VISÃO GERAL -->
+    <section class="secp" id="sec-geral">
+      <div class="cab"><div><h1>Visão geral</h1><p id="saudacao">Olá!</p></div></div>
+      <div class="cards-p" id="cardsGeral"></div>
+      <div class="duas-col">
+        <div class="painel-p"><h2>📅 Próximos vencimentos</h2><div id="listaVenc"></div></div>
+        <div class="painel-p"><h2>🔥 Lojas mais movimentadas no mês</h2><div id="listaTop"></div></div>
+      </div>
+    </section>
+
+    <!-- LOJAS -->
+    <section class="secp escondido" id="sec-lojas">
+      <div class="cab">
+        <div><h1>Lojas</h1><p>Todas as lojas clientes da Prisma.</p></div>
+        <input class="campo busca-p" id="buscaLoja" placeholder="🔎 Procurar loja">
+      </div>
+      <div id="listaLojas"><p class="vazio-p">Carregando...</p></div>
+    </section>
+
+    <!-- NOVA / EDITAR LOJA -->
+    <section class="secp escondido" id="sec-nova">
+      <div class="cab"><div><h1 id="formTitulo">Nova loja</h1><p>Depois de salvar, a loja já tem catálogo e painel próprios.</p></div></div>
+      <div class="painel-p">
+        <div class="grade-form">
+          <div><label>Nome da loja</label><input class="campo" id="lNome" maxlength="60" placeholder="Ex.: Ateliê da Luzia"></div>
+          <div><label>Link <span class="dica">(só letras minúsculas, números e hífen)</span></label><input class="campo" id="lSlug" maxlength="40" placeholder="ex.: atelie-da-luzia"></div>
+          <div><label>Plano</label>
+            <select class="campo" id="lPlano"><option>Essencial</option><option>Premium</option><option>Compra única</option></select></div>
+          <div><label>Mensalidade (R$) <span class="dica">(0 = sem lembrete)</span></label><input class="campo" id="lMens" inputmode="decimal" placeholder="59,90"></div>
+          <div><label>Dia do vencimento</label><input class="campo" id="lVenc" inputmode="numeric" value="10"></div>
+          <div><label class="check" style="margin-top:30px"><input type="checkbox" id="lAtiva" checked> Loja no ar</label></div>
+          <div class="largo"><label>E-mails que entram no painel da loja <span class="dica">(um por linha)</span></label><textarea class="campo" id="lEmails" rows="2"></textarea></div>
+        </div>
+        <p class="dica" id="lLink"></p>
+        <p class="erro" id="lErro"></p>
+        <div class="linha-form">
+          <button class="btn-principal curto" id="lSalvar">Salvar loja</button>
+          <button class="btn-sec escondido" id="lCancelar">Cancelar edição</button>
+        </div>
+        <p class="dica" style="margin-top:12px">💡 A senha de cada e-mail é criada no Supabase: <strong>Authentication → Users → Add user → Create new user</strong> (marque "Auto Confirm User").</p>
+      </div>
+    </section>
+
+    <!-- MENSALIDADES -->
+    <section class="secp escondido" id="sec-mensalidades">
+      <div class="cab"><div><h1>Mensalidades</h1><p>Quanto cada loja paga e quando vence.</p></div></div>
+      <div class="cards-p" id="cardsMens"></div>
+      <div class="painel-p" style="overflow-x:auto"><table class="tabela-p" id="tabelaMens"></table></div>
+    </section>
+  </main>
+</div>
 
 <div class="toast escondido" id="toast"></div>
 
-<script src="config.js?v=p2"></script>
+<script src="config.js?v=p3"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="comum.js?v=p2"></script>
-<script src="prisma.js?v=p2"></script>
+<script src="comum.js?v=p3"></script>
+<script src="prisma.js?v=p3"></script>
 </body>
 </html>
