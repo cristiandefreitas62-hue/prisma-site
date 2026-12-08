@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Produto</title>
+<meta name="theme-color" content="#0b0a0e">
+<meta property="og:image" content="assets/img/banner.jpg">
+<link rel="icon" href="assets/img/icone.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/variables.css?v=p1">
+<link rel="stylesheet" href="assets/css/style.css?v=p1">
+</head>
+<body style="padding-bottom:20px">
+
+<header class="topo-mini" id="topoMini">
+  <div class="topo-mini-inner">
+    <a class="btn-voltar" href="index.html">← Catálogo</a>
+    <span class="marca-mini" id="marcaMini"></span>
+    <a class="btn-sacola-mini" href="carrinho.html">🛍️<span id="qtdTopo"></span></a>
+  </div>
+</header>
+
+<main class="pagina" id="paginaProduto">
+  <div class="pagina-cartao" id="conteudoProduto">
+    <img id="itemFoto" class="produto-foto escondido" alt="">
+    <div class="produto-selos" id="itemSelos"></div>
+    <h1 id="itemNome">Carregando...</h1>
+    <p class="desc" id="itemDesc"></p>
+    <div class="produto-preco" id="itemPreco"></div>
+
+    <!-- Abas: o cliente escolhe qual abrir -->
+    <div class="passos" id="passos">
+      <button id="passo1" data-etapa="1">Tirar itens</button>
+      <button id="passo2" data-etapa="2">Extras</button>
+      <button id="passo3" data-etapa="3">Combina com</button>
+    </div>
+
+    <!-- ABA: tirar itens inclusos -->
+    <div id="etapa1" class="escondido">
+      <h3 class="titulo-etapa">Quer tirar algum item?</h3>
+      <p class="dica">Toque no <strong>−</strong> para tirar. Para colocar de volta, toque no <strong>+</strong>.</p>
+      <div id="listaTirar" style="margin-top:12px"></div>
+    </div>
+
+    <!-- ABA: extras -->
+    <div id="etapa2" class="escondido">
+      <h3 class="titulo-etapa">Quer adicionar alguma coisa?</h3>
+      <p class="dica">Opcional. Toque no <strong>+</strong> para adicionar.</p>
+      <div id="listaAdd" style="margin-top:12px"></div>
+    </div>
+
+    <!-- ABA: combina com -->
+    <div id="etapa3" class="escondido">
+      <h3 class="titulo-etapa">✨ Combina com</h3>
+      <p class="dica">Opcional. Que tal levar junto?</p>
+      <div id="listaCombina" style="margin-top:12px"></div>
+    </div>
+
+    <p class="sem-resumo" id="semResumo"></p>
+    <label for="itemObs">Alguma observação? (opcional)</label>
+    <textarea class="campo" id="itemObs" maxlength="140" placeholder="Algum detalhe para a loja?"></textarea>
+    <div class="contador">
+      <button id="menos" aria-label="Diminuir">−</button><span id="itemQtd">1</span><button id="mais" aria-label="Aumentar">+</button>
+    </div>
+    <button class="btn-principal" id="confirmarItem" disabled>Adicionar</button>
+  </div>
+</main>
+
+<footer id="rodape"></footer>
+
+<script src="assets/js/config.js?v=p1"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/comum.js?v=p1"></script>
+<script src="assets/js/cart.js?v=p1"></script>
+<script src="assets/js/catalog.js?v=p1"></script>
+</body>
+</html>

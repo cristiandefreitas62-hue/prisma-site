@@ -1,0 +1,11 @@
+/* Prisma — cores, fontes e medidas (fundo preto, creme e roxo neon).
+   Para mudar uma cor do sistema inteiro, troque aqui. */
+:root{
+  --preto:#0b0a0e; --preto2:#16141b; --preto3:#2a2632;
+  --amarelo:#a93bff; --amarelo2:#d2a8ff; --amarelo-texto:#c47bff;   /* "amarelo" aqui é o roxo neon (nome antigo das variáveis) */
+  --branco:#f3ebdd; --cinza:#b3aa9b; --cinza2:#e9e1d3;
+  --verde:#25d366; --vermelho:#e5484d;
+  --raio:14px;
+  --fonte-titulo:"Bebas Neue","Poppins",sans-serif;
+  --fonte-texto:"Poppins",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Prisma | Lojas</title>
+<meta name="theme-color" content="#0b0a0e">
+<link rel="icon" href="assets/img/icone.png">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/variables.css?v=p1">
+<link rel="stylesheet" href="assets/css/style.css?v=p1">
+<link rel="stylesheet" href="assets/css/admin.css?v=p1">
+</head>
+<body>
+<header class="topo" style="padding:14px 18px">
+  <div class="topo-inner">
+    <img src="assets/img/logo.svg" alt="" class="logo-prisma" style="width:52px;height:52px">
+    <div style="flex:1"><div class="marca" style="font-size:30px">PRISMA</div><div class="frase">Lojas clientes</div></div>
+    <button class="btn-sec escondido" id="sair">Sair</button>
+  </div>
+</header>
+
+<div class="login escondido" id="telaLogin">
+  <div class="cartao">
+    <h2 style="color:var(--amarelo-texto)">Entrar (administradora)</h2>
+    <label for="email">E-mail</label>
+    <input class="campo" id="email" type="email" autocomplete="username">
+    <label for="senha">Senha</label>
+    <input class="campo" id="senha" type="password" autocomplete="current-password">
+    <p class="erro" id="erroLogin"></p>
+    <button class="btn-principal" id="entrar">Entrar</button>
+  </div>
+</div>
+
+<div class="login escondido" id="semConfig">
+  <div class="cartao"><p>Falta preencher o arquivo <strong>assets/js/config.js</strong>.</p></div>
+</div>
+
+<section class="sec escondido" id="telaLojas">
+  <div class="bloco">
+    <h3 class="titulo-serif" id="formTitulo">➕ Nova loja</h3>
+    <div class="grade-form">
+      <div><label>Nome da loja</label><input class="campo" id="lNome" maxlength="60" placeholder="Ex.: Ateliê da Luzia"></div>
+      <div><label>Link <span class="dica">(só letras minúsculas, números e hífen)</span></label><input class="campo" id="lSlug" maxlength="40" placeholder="ex.: atelie-da-luzia"></div>
+      <div><label>Plano</label>
+        <select class="campo" id="lPlano"><option>Essencial</option><option>Premium</option><option>Compra única</option></select></div>
+      <div><label>Mensalidade (R$) <span class="dica">(0 = sem lembrete)</span></label><input class="campo" id="lMens" inputmode="decimal" placeholder="59,90"></div>
+      <div><label>Dia do vencimento</label><input class="campo" id="lVenc" inputmode="numeric" value="10"></div>
+      <div><label class="check" style="margin-top:30px"><input type="checkbox" id="lAtiva" checked> Loja no ar</label></div>
+      <div class="largo"><label>E-mails que entram no painel da loja <span class="dica">(um por linha)</span></label><textarea class="campo" id="lEmails" rows="2"></textarea></div>
+    </div>
+    <p class="dica" id="lLink"></p>
+    <p class="erro" id="lErro"></p>
+    <div class="linha-form">
+      <button class="btn-principal curto" id="lSalvar">Salvar loja</button>
+      <button class="btn-sec escondido" id="lCancelar">Cancelar edição</button>
+    </div>
+    <p class="dica" style="margin-top:10px">💡 A senha de cada e-mail é criada no Supabase: <strong>Authentication → Users → Add user → Create new user</strong> (marque "Auto Confirm User").</p>
+  </div>
+  <div id="listaLojas"><p class="vazio">Carregando...</p></div>
+</section>
+
+<div class="toast escondido" id="toast"></div>
+
+<script src="assets/js/config.js?v=p1"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/comum.js?v=p1"></script>
+<script src="assets/js/prisma.js?v=p1"></script>
+</body>
+</html>

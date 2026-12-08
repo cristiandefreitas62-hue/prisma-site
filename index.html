@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catálogo e pedidos</title>
+<meta name="description" content="Veja o catálogo e faça seu pedido pelo celular.">
+<meta name="theme-color" content="#0b0a0e">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Faça seu pedido pelo site">
+<meta property="og:description" content="Veja o catálogo e peça pelo celular, com entrega ou retirada.">
+<meta property="og:image" content="assets/img/banner.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/img/icone.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/variables.css?v=p1">
+<link rel="stylesheet" href="assets/css/style.css?v=p1">
+</head>
+<body>
+
+<header class="topo">
+  <div class="topo-acoes"><a class="btn-meus" href="pedido.html">📋 Meus pedidos</a><a class="btn-painel" href="admin.html">🔐 Painel</a></div>
+  <div class="topo-inner">
+    <img src="assets/img/logo.svg" alt="" class="logo-prisma">
+    <div>
+      <div class="marca" id="nomeLoja">&nbsp;</div>
+      <div class="slogan" id="slogan"></div>
+      <div class="status-loja" id="statusLoja">Aberto para pedidos</div>
+      <div class="dica" id="horarioLoja"></div>
+    </div>
+  </div>
+</header>
+
+<div class="faixa-mesa escondido" id="faixaMesa"></div>
+<div class="faixa-pix escondido" id="faixaGratis"><div></div></div>
+<div class="aviso-fechada escondido" id="avisoFechada">
+  Estamos fechados agora. Você pode olhar o catálogo, mas os pedidos voltam quando abrirmos.
+</div>
+
+<nav class="cats" id="categorias"></nav>
+
+<div class="busca">
+  <input type="search" id="busca" placeholder="🔎 Buscar produto">
+</div>
+
+<main id="cardapio"><p class="vazio">Carregando...</p></main>
+
+<footer id="rodape"></footer>
+
+<!-- Barra da sacola: leva para carrinho.html -->
+<div class="barra-sacola escondido" id="barraSacola">
+  <a href="carrinho.html" id="abrirSacola"><span>🛍️ Ver sacola (<span id="qtdSacola">0</span>)</span><span id="totalBarra">R$ 0,00</span></a>
+</div>
+
+<script src="assets/js/config.js?v=p1"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/comum.js?v=p1"></script>
+<script src="assets/js/cart.js?v=p1"></script>
+<script src="assets/js/catalog.js?v=p1"></script>
+</body>
+</html>
