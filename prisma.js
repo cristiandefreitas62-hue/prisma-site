@@ -1,6 +1,7 @@
 /* Prisma — painel da administradora: visão geral, lojas, nova loja e mensalidades */
 const $ = id => document.getElementById(id);
-let lojas = [], membros = [], resumo = {}, editando = null;
+let lojas = [], membros = [], resumo = {}, pagas = [], editando = null;
+const RESERVADOS = ["index", "produto", "carrinho", "pedido", "politica", "admin", "prisma"];
 const base = location.origin + location.pathname.replace(/[^/]*$/, "");
 const DIA = 86400000;
 
@@ -42,11 +43,13 @@ document.addEventListener("click", e => {
 
 /* ---------- dados ---------- */
 async function carregar() {
-  const [l, m, r] = await Promise.all([
+  const [l, m, r, pg] = await Promise.all([
     banco.from("lojas").select("*").order("nome"),
     banco.from("membros").select("*"),
-    banco.rpc("resumo_lojas")
+    banco.rpc("resumo_lojas"),
+    banco.from("mensalidades_pagas").select("*").order("competencia", { ascending: false })
   ]);
+  pagas = pg.data || [];
   if (l.error || m.error) { $("listaLojas").innerHTML = `<p class="vazio-p">Não deu para carregar. Confira a internet.</p>`; return; }
   lojas = l.data; membros = m.data;
   resumo = {}; (r.data || []).forEach(x => resumo[x.loja_id] = x);
@@ -54,14 +57,17 @@ async function carregar() {
   desenharGeral(); desenharLojas(); desenharMens();
 }
 
-// próximo vencimento de uma loja (hoje conta; atrasada até 5 dias aparece como atrasada)
+// situação da mensalidade deste mês: pago? quando vence? (atrasada = faltam negativo)
+const competencia = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+const nomeMes = comp => { const [a, m] = comp.split("-").map(Number); return new Date(a, m - 1, 1).toLocaleDateString("pt-BR", { month: "short", year: "numeric" }).replace(".", ""); };
+const pagamento = (id, comp) => pagas.find(p => p.loja_id === id && p.competencia === comp);
 function vencimento(x) {
   const h = new Date(); const hoje = new Date(h.getFullYear(), h.getMonth(), h.getDate());
   const dia = (a, m) => new Date(a, m, Math.min(x.vencimento_dia, new Date(a, m + 1, 0).getDate()));
-  let v = dia(hoje.getFullYear(), hoje.getMonth());
-  const passou = Math.round((hoje - v) / DIA);
-  if (passou > 5) v = dia(hoje.getFullYear(), hoje.getMonth() + 1);
-  return { data: v, faltam: Math.round((v - hoje) / DIA) };
+  const vMes = dia(hoje.getFullYear(), hoje.getMonth()), comp = competencia(vMes);
+  const pg = pagamento(x.id, comp);
+  if (pg) { const prox = dia(hoje.getFullYear(), hoje.getMonth() + 1); return { pago: pg, comp, data: prox, faltam: Math.round((prox - hoje) / DIA) }; }
+  return { pago: null, comp, data: vMes, faltam: Math.round((vMes - hoje) / DIA) };
 }
 const textoFalta = f => f < 0 ? `atrasada ${-f} dia${f < -1 ? "s" : ""}` : f === 0 ? "vence hoje" : f === 1 ? "vence amanhã" : `em ${f} dias`;
 const seloFalta = f => `<span class="selo ${f < 0 ? "atras" : f <= 1 ? "hoje" : "plano"}">${textoFalta(f)}</span>`;
@@ -75,18 +81,20 @@ function desenharGeral() {
   const pedHoje = lojas.reduce((s, x) => s + res(x.id).pedidos_hoje, 0);
   const vendasMes = lojas.reduce((s, x) => s + Number(res(x.id).vendas_mes), 0);
   const card = (rot, val, sub, dest) => `<div class="card-p ${dest ? "destaque" : ""}"><div class="rot">${rot}</div><div class="val">${val}</div>${sub ? `<div class="sub">${sub}</div>` : ""}</div>`;
+  const mesAtual = competencia(new Date());
+  const recebido = pagas.filter(p => p.competencia === mesAtual).reduce((s, p) => s + Number(p.valor), 0);
   $("cardsGeral").innerHTML =
     card("Lojas no ar", ativas.length, `${lojas.length - ativas.length} fora do ar`) +
-    card("Você recebe por mês", dinheiro(receita), `${pagantes.length} loja${pagantes.length === 1 ? "" : "s"} pagando`, true) +
+    card("Você recebe por mês", dinheiro(receita), `já recebido este mês: ${dinheiro(recebido)}`, true) +
     card("Pedidos hoje", pedHoje, "somando todas as lojas") +
     card("Vendas das lojas no mês", dinheiro(vendasMes), "pedidos não cancelados");
 
-  const venc = pagantes.map(x => ({ x, v: vencimento(x) })).filter(o => o.v.faltam <= 10).sort((a, b) => a.v.faltam - b.v.faltam);
+  const venc = pagantes.map(x => ({ x, v: vencimento(x) })).filter(o => !o.v.pago && o.v.faltam <= 10).sort((a, b) => a.v.faltam - b.v.faltam);
   const alerta = venc.filter(o => o.v.faltam <= 3).length;
   $("nVence").textContent = alerta; $("nVence").classList.toggle("escondido", !alerta); $("nVence").classList.add("alerta-n");
   $("listaVenc").innerHTML = venc.length ? venc.map(o => `<div class="lin">
       <div><div class="nm">${esc(o.x.nome)}</div><div class="dc">${dinheiro(o.x.mensalidade)} · dia ${dataCurta(o.v.data)}</div></div>
-      ${seloFalta(o.v.faltam)}</div>`).join("") : `<p class="vazio-p">Nenhuma mensalidade vence nos próximos 10 dias.</p>`;
+      <span>${seloFalta(o.v.faltam)}<button class="bt-receber" data-receber="${o.x.id}">Recebi</button></span></div>`).join("") : `<p class="vazio-p">Nenhuma mensalidade para receber nos próximos 10 dias. 🎉</p>`;
 
   const top = lojas.filter(x => res(x.id).pedidos_mes > 0).sort((a, b) => res(b.id).vendas_mes - res(a.id).vendas_mes).slice(0, 6);
   const max = top.length ? Number(res(top[0].id).vendas_mes) || 1 : 1;
@@ -102,11 +110,11 @@ function desenharLojas() {
   const lista = lojas.filter(x => !f || slug(x.nome + " " + x.slug).replace(/-/g, " ").includes(f));
   if (!lojas.length) { $("listaLojas").innerHTML = `<div class="painel-p vazio-p">Nenhuma loja ainda.<br><br><button class="btn-principal curto" onclick="irPara('nova')">➕ Criar a primeira loja</button></div>`; return; }
   $("listaLojas").innerHTML = lista.map(x => {
-    const r = res(x.id), cat = base + "?loja=" + x.slug, pai = base + "admin.html?loja=" + x.slug;
+    const r = res(x.id), cat = base + x.slug, pai = base + "admin?loja=" + x.slug;
     const ult = r.ultimo_pedido ? new Date(r.ultimo_pedido).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—";
     return `<div class="loja-card ${x.ativa ? "" : "desl"}" data-id="${x.id}">
       <div>
-        <h3>${esc(x.nome)} <span class="selo ${x.ativa ? "ok" : "off"}">${x.ativa ? "NO AR" : "FORA DO AR"}</span> <span class="selo plano">${esc(x.plano)}</span></h3>
+        <h3>${esc(x.nome)} <span class="selo ${x.ativa ? "ok" : "off"}">${x.ativa ? "NO AR" : "FORA DO AR"}</span> <span class="selo plano">${esc(x.plano)}</span> <span class="selo plano">${x.modelo === "catalogo" ? "Catálogo" : "Pedidos"}</span></h3>
         <div class="inf">${Number(x.mensalidade) > 0 ? dinheiro(x.mensalidade) + " por mês · vence dia " + x.vencimento_dia : "Sem mensalidade"} · Painel: ${emailsDe(x.id).map(esc).join(", ") || "ninguém ainda"}</div>
         <div class="inf"><a href="${esc(cat)}" target="_blank" style="color:var(--amarelo-texto)">${esc(cat)}</a></div>
         <div class="nums">
@@ -135,7 +143,7 @@ $("listaLojas").addEventListener("click", async e => {
     editando = x.id;
     $("lNome").value = x.nome; $("lSlug").value = x.slug; $("lSlug").disabled = true;
     $("lPlano").value = x.plano; $("lMens").value = Number(x.mensalidade).toFixed(2).replace(".", ",");
-    $("lVenc").value = x.vencimento_dia; $("lAtiva").checked = x.ativa;
+    $("lVenc").value = x.vencimento_dia; $("lAtiva").checked = x.ativa; $("lModelo").value = x.modelo || "pedidos";
     $("lEmails").value = emailsDe(x.id).join("\n");
     $("formTitulo").textContent = "Editar " + x.nome; $("txtNova").textContent = "Editando loja";
     $("lCancelar").classList.remove("escondido"); mostrarLink();
@@ -153,7 +161,7 @@ $("listaLojas").addEventListener("click", async e => {
 /* ---------- nova / editar loja ---------- */
 function mostrarLink() {
   const s = slug($("lSlug").value);
-  $("lLink").innerHTML = s ? "Link do catálogo: <strong>" + esc(base + "?loja=" + s) + "</strong>" : "";
+  $("lLink").innerHTML = s ? "Link do catálogo: <strong>" + esc(base + s) + "</strong>" : "";
 }
 $("lNome").addEventListener("input", () => { if (!editando) { $("lSlug").value = slug($("lNome").value).slice(0, 40); mostrarLink(); } });
 $("lSlug").addEventListener("input", mostrarLink);
@@ -161,7 +169,7 @@ $("lSlug").addEventListener("input", mostrarLink);
 function limpar() {
   editando = null;
   ["lNome", "lSlug", "lMens", "lEmails"].forEach(k => $(k).value = "");
-  $("lVenc").value = "10"; $("lPlano").value = "Essencial"; $("lAtiva").checked = true; $("lSlug").disabled = false;
+  $("lVenc").value = "10"; $("lPlano").value = "Essencial"; $("lAtiva").checked = true; $("lSlug").disabled = false; $("lModelo").value = "pedidos";
   $("formTitulo").textContent = "Nova loja"; $("txtNova").textContent = "Nova loja";
   $("lCancelar").classList.add("escondido"); $("lErro").textContent = ""; mostrarLink();
 }
@@ -174,11 +182,12 @@ $("lSalvar").onclick = async () => {
   const mens = $("lMens").value.trim() ? num($("lMens").value) : 0, venc = parseInt($("lVenc").value, 10);
   if (!nome) return erro("Escreva o nome da loja.");
   if (!/^[a-z0-9-]{2,40}$/.test(s)) return erro("Escolha um link com pelo menos 2 letras (sem espaço nem acento).");
+  if (!editando && RESERVADOS.includes(s)) return erro("Esse nome de link é reservado do sistema. Escolha outro.");
   if (isNaN(mens) || mens < 0) return erro("Mensalidade inválida.");
   if (!(venc >= 1 && venc <= 31)) return erro("Dia do vencimento: de 1 a 31.");
   const emails = [...new Set($("lEmails").value.split(/[\s,;]+/).map(e => e.trim().toLowerCase()).filter(Boolean))];
   if (emails.some(e => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))) return erro("Confira os e-mails (um por linha).");
-  const dados = { nome, plano: $("lPlano").value, mensalidade: mens, vencimento_dia: venc, ativa: $("lAtiva").checked };
+  const dados = { nome, plano: $("lPlano").value, mensalidade: mens, vencimento_dia: venc, ativa: $("lAtiva").checked, modelo: $("lModelo").value };
   $("lSalvar").disabled = true;
   try {
     let id = editando;
@@ -204,22 +213,58 @@ $("lSalvar").onclick = async () => {
 
 /* ---------- mensalidades ---------- */
 function desenharMens() {
-  const pag = lojas.filter(x => Number(x.mensalidade) > 0).map(x => ({ x, v: vencimento(x) })).sort((a, b) => a.v.faltam - b.v.faltam);
+  const pag = lojas.filter(x => Number(x.mensalidade) > 0).map(x => ({ x, v: vencimento(x) }))
+    .sort((a, b) => (!!a.v.pago - !!b.v.pago) || (a.v.faltam - b.v.faltam));
   const ativas = pag.filter(o => o.x.ativa);
   const total = ativas.reduce((s, o) => s + Number(o.x.mensalidade), 0);
-  const porPlano = {};
-  ativas.forEach(o => porPlano[o.x.plano] = (porPlano[o.x.plano] || 0) + 1);
+  const mesAtual = competencia(new Date());
+  const recebido = pagas.filter(p => p.competencia === mesAtual).reduce((s, p) => s + Number(p.valor), 0);
+  const falta = ativas.filter(o => !o.v.pago).reduce((s, o) => s + Number(o.x.mensalidade), 0);
+  const atrasadas = ativas.filter(o => !o.v.pago && o.v.faltam < 0).length;
   const card = (rot, val, sub, dest) => `<div class="card-p ${dest ? "destaque" : ""}"><div class="rot">${rot}</div><div class="val">${val}</div>${sub ? `<div class="sub">${sub}</div>` : ""}</div>`;
   $("cardsMens").innerHTML =
-    card("Total por mês", dinheiro(total), "lojas no ar", true) +
-    card("Por ano", dinheiro(total * 12), "se todas continuarem") +
-    card("Lojas pagando", ativas.length, Object.entries(porPlano).map(([p, n]) => `${n} ${p}`).join(" · ") || "—");
+    card("Total por mês", dinheiro(total), `${ativas.length} loja${ativas.length === 1 ? "" : "s"} no ar`, true) +
+    card("Recebido este mês", dinheiro(recebido), nomeMes(mesAtual)) +
+    card("Falta receber", dinheiro(falta), atrasadas ? `${atrasadas} atrasada${atrasadas > 1 ? "s" : ""}` : "nenhuma atrasada") +
+    card("Por ano", dinheiro(total * 12), "se todas continuarem");
   $("tabelaMens").innerHTML = pag.length ? `<tr><th>Loja</th><th>Plano</th><th>Vencimento</th><th>Situação</th><th class="dir">Valor</th></tr>` +
-    pag.map(o => `<tr style="${o.x.ativa ? "" : "opacity:.55"}"><td><strong>${esc(o.x.nome)}</strong>${o.x.ativa ? "" : ` <span class="selo off">fora do ar</span>`}</td>
-      <td><span class="selo plano">${esc(o.x.plano)}</span></td><td>todo dia ${o.x.vencimento_dia} · próximo ${dataCurta(o.v.data)}</td>
-      <td>${seloFalta(o.v.faltam)}</td><td class="dir"><strong>${dinheiro(o.x.mensalidade)}</strong></td></tr>`).join("") +
+    pag.map(o => {
+      const hist = pagas.filter(p => p.loja_id === o.x.id).slice(0, 12);
+      const sit = o.v.pago
+        ? `<span class="selo pago">✅ ${esc(nomeMes(o.v.comp))} pago</span><button class="bt-receber desf" data-desfazer="${o.x.id}" data-comp="${o.v.comp}" title="Desfazer">↩</button>`
+        : `${seloFalta(o.v.faltam)}<button class="bt-receber" data-receber="${o.x.id}">Recebi</button>`;
+      return `<tr style="${o.x.ativa ? "" : "opacity:.55"}"><td><strong>${esc(o.x.nome)}</strong>${o.x.ativa ? "" : ` <span class="selo off">fora do ar</span>`}
+          ${hist.length ? `<br><button class="btn-link" style="font-size:12px" data-hist="${o.x.id}">histórico (${hist.length})</button>` : ""}</td>
+        <td><span class="selo plano">${esc(o.x.plano)}</span></td><td>todo dia ${o.x.vencimento_dia} · ${o.v.pago ? "próximo" : "vence"} ${dataCurta(o.v.data)}</td>
+        <td style="white-space:nowrap">${sit}</td><td class="dir"><strong>${dinheiro(o.x.mensalidade)}</strong></td></tr>
+        <tr class="hist escondido" id="hist-${o.x.id}"><td colspan="5">${hist.map(p => `✅ ${esc(nomeMes(p.competencia))}: ${dinheiro(p.valor)} em ${new Date(p.pago_em).toLocaleDateString("pt-BR")} (${esc(p.forma)})`).join("<br>")}</td></tr>`;
+    }).join("") +
     `<tr><td colspan="4"><strong>Total (lojas no ar)</strong></td><td class="dir"><strong>${dinheiro(total)}</strong></td></tr>`
     : `<tr><td class="vazio-p">Nenhuma loja com mensalidade ainda.</td></tr>`;
 }
+
+// "Recebi" e "desfazer" (na visão geral e na tabela)
+document.addEventListener("click", async e => {
+  const h = e.target.closest("[data-hist]");
+  if (h) { $("hist-" + h.dataset.hist).classList.toggle("escondido"); return; }
+  const r = e.target.closest("[data-receber]");
+  if (r) {
+    const x = lojas.find(l => l.id === r.dataset.receber), v = vencimento(x);
+    const forma = prompt(`Recebeu ${dinheiro(x.mensalidade)} da ${x.nome} (${nomeMes(v.comp)})?\nComo pagou? (Pix, Dinheiro, Cartão...)`, "Pix");
+    if (forma === null) return;
+    r.disabled = true;
+    const { error } = await banco.from("mensalidades_pagas").insert({ loja_id: x.id, competencia: v.comp, valor: Number(x.mensalidade), forma: forma.trim().slice(0, 30) || "Pix" });
+    if (error) { r.disabled = false; return aviso(/relation|does not exist/i.test(error.message) ? "Falta rodar a atualização no Supabase." : "Não deu certo. Tente de novo.", true); }
+    aviso(`Mensalidade da ${x.nome} recebida ✅`); carregar();
+    return;
+  }
+  const d = e.target.closest("[data-desfazer]");
+  if (d) {
+    if (!confirm("Desfazer esse pagamento?")) return;
+    const { error } = await banco.from("mensalidades_pagas").delete().eq("loja_id", d.dataset.desfazer).eq("competencia", d.dataset.comp);
+    if (error) return aviso("Não deu certo.", true);
+    aviso("Pagamento desfeito"); carregar();
+  }
+});
 
 iniciar();

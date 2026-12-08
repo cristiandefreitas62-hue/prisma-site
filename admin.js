@@ -72,13 +72,25 @@ function atualizarAlarme() {
 $("verNovos").onclick = () => { document.querySelector('#menu [data-sec="pedidos"]').click(); };
 
 /* ---------- Login ---------- */
+let modoNovaSenha = /type=recovery/.test(location.hash);
 async function iniciar() {
   if (!banco) { $("semConfig").classList.remove("escondido"); return; }
+  banco.auth.onAuthStateChange(ev => { if (ev === "PASSWORD_RECOVERY") { modoNovaSenha = true; mostrarNovaSenha(); } });
   const { data } = await banco.auth.getSession();
+  if (modoNovaSenha) { mostrarNovaSenha(); return; }
   if (data.session) entrarPainel(); else $("telaLogin").classList.remove("escondido");
 }
 $("entrar").onclick = async () => {
   $("erroLogin").textContent = "";
+  if (modoLogin === "esqueci") {
+    const email = $("email").value.trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return $("erroLogin").textContent = "Escreva o seu e-mail.";
+    $("entrar").disabled = true;
+    await banco.auth.resetPasswordForEmail(email, { redirectTo: linkVolta() });
+    $("entrar").disabled = false;
+    okLogin("✅ Se esse e-mail tiver acesso, chegou um link para criar a nova senha. Olhe também a caixa de spam.");
+    return;
+  }
   $("entrar").disabled = true;
   const { error } = await banco.auth.signInWithPassword({ email: $("email").value.trim(), password: $("senha").value });
   $("entrar").disabled = false;
@@ -86,18 +98,82 @@ $("entrar").onclick = async () => {
   tocar(); // libera o som no navegador
   entrarPainel();
 };
-$("senha").addEventListener("keydown", e => { if (e.key === "Enter") $("entrar").click(); });
+$("senha").addEventListener("keydown", e => { if (e.key === "Enter") ($("criarSenha").classList.contains("escondido") ? $("entrar") : $("criarSenha")).click(); });
+
+/* ---------- Primeiro acesso, esqueci a senha e nova senha ---------- */
+let modoLogin = "entrar";
+function trocarModo(m) {
+  modoLogin = m;
+  $("erroLogin").textContent = ""; $("okLogin").classList.add("escondido");
+  $("campoConfirma").classList.toggle("escondido", m !== "primeiro");
+  $("senha").closest(".cartao").querySelector('label[for="senha"]').classList.toggle("escondido", m === "esqueci");
+  $("senha").classList.toggle("escondido", m === "esqueci");
+  $("entrar").classList.toggle("escondido", m === "primeiro");
+  $("entrar").textContent = m === "esqueci" ? "Mandar link para criar nova senha" : "Entrar";
+  $("criarSenha").classList.toggle("escondido", m !== "primeiro");
+  $("modoPrimeiro").classList.toggle("escondido", m !== "entrar");
+  $("modoEsqueci").classList.toggle("escondido", m !== "entrar");
+  $("modoEntrar").classList.toggle("escondido", m === "entrar");
+  document.querySelector("#telaLogin h2").textContent = m === "primeiro" ? "Primeiro acesso" : m === "esqueci" ? "Esqueci a senha" : "Entrar";
+}
+$("modoPrimeiro").onclick = () => trocarModo("primeiro");
+$("modoEsqueci").onclick = () => trocarModo("esqueci");
+$("modoEntrar").onclick = () => trocarModo("entrar");
+const linkVolta = () => location.origin + "/admin";
+const okLogin = t => { $("okLogin").textContent = t; $("okLogin").classList.remove("escondido"); };
+
+$("criarSenha").onclick = async () => {
+  const email = $("email").value.trim().toLowerCase(), s1 = $("senha").value, s2 = $("senha2").value;
+  $("erroLogin").textContent = "";
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return $("erroLogin").textContent = "Escreva o seu e-mail.";
+  if (s1.length < 6) return $("erroLogin").textContent = "A senha precisa ter pelo menos 6 letras ou números.";
+  if (s1 !== s2) return $("erroLogin").textContent = "As duas senhas estão diferentes.";
+  $("criarSenha").disabled = true;
+  try {
+    const lib = await banco.rpc("email_liberado", { p_email: email });
+    if (!lib.data) { $("erroLogin").textContent = "Esse e-mail ainda não foi liberado. Fale com a Prisma."; return; }
+    const { data, error } = await banco.auth.signUp({ email, password: s1, options: { emailRedirectTo: linkVolta() } });
+    if (error) {
+      $("erroLogin").textContent = /registered|exists/i.test(error.message) ? "Esse e-mail já tem senha. Use \"Entrar\" ou \"Esqueci a senha\"." : "Não deu certo. Tente de novo em alguns minutos.";
+      return;
+    }
+    if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length) {
+      $("erroLogin").textContent = "Esse e-mail já tem senha. Use \"Entrar\" ou \"Esqueci a senha\"."; return;
+    }
+    if (data.session) { entrarPainel(); return; }
+    okLogin("✅ Pronto! Enviamos um e-mail para " + email + ". Abra o e-mail e toque no link para confirmar. Depois é só entrar.");
+  } finally { $("criarSenha").disabled = false; }
+};
+
+function mostrarNovaSenha() {
+  ["telaLogin", "telaPainel"].forEach(id => $(id).classList.add("escondido"));
+  $("telaNovaSenha").classList.remove("escondido");
+}
+$("salvarNovaSenha").onclick = async () => {
+  const s1 = $("novaSenha").value, s2 = $("novaSenha2").value;
+  $("erroNovaSenha").textContent = "";
+  if (s1.length < 6) return $("erroNovaSenha").textContent = "A senha precisa ter pelo menos 6 letras ou números.";
+  if (s1 !== s2) return $("erroNovaSenha").textContent = "As duas senhas estão diferentes.";
+  $("salvarNovaSenha").disabled = true;
+  const { error } = await banco.auth.updateUser({ password: s1 });
+  $("salvarNovaSenha").disabled = false;
+  if (error) return $("erroNovaSenha").textContent = "O link venceu. Peça outro em \"Esqueci a senha\".";
+  history.replaceState(null, "", location.pathname + location.search);
+  modoNovaSenha = false;
+  $("telaNovaSenha").classList.add("escondido");
+  aviso("Senha nova salva ✅");
+  entrarPainel();
+};
 $("sair").onclick = async () => { sessionStorage.removeItem("prisma_na_loja"); await banco.auth.signOut(); location.href = "admin.html"; };
-$("voltarPrisma").onclick = () => { sessionStorage.removeItem("prisma_na_loja"); location.href = "prisma.html"; };
 
 async function entrarPainel() {
   // administradora da Prisma: vai para o painel dela (a não ser que tenha aberto o painel de uma loja)
   const { data: souPrisma } = await banco.rpc("eh_prisma");
   const pediuLoja = new URLSearchParams(location.search).has("loja") || sessionStorage.getItem("prisma_na_loja") === "1";
   if (souPrisma && !pediuLoja) { location.href = "prisma.html"; return; }
-  if (souPrisma) { sessionStorage.setItem("prisma_na_loja", "1"); $("voltarPrisma").classList.remove("escondido"); }
+  if (souPrisma) sessionStorage.setItem("prisma_na_loja", "1");
   // lojas que este e-mail pode usar
-  const { data: lista } = await banco.from("lojas").select("id,slug,nome,plano,mensalidade,vencimento_dia,ativa").order("nome");
+  const { data: lista } = await banco.from("lojas").select("*").order("nome");
   minhasLojas = lista || [];
   if (!minhasLojas.length) {
     await banco.auth.signOut();
@@ -115,6 +191,7 @@ async function entrarPainel() {
     return;
   }
   $("nomeLojaPainel").textContent = lojaInfo.nome;
+  document.body.classList.toggle("modelo-catalogo", lojaInfo.modelo === "catalogo");
   document.title = "Painel | " + lojaInfo.nome;
   if (minhasLojas.length > 1) {
     const sel = $("selLoja");
@@ -183,6 +260,7 @@ function preencherConfig() {
   $("cfEndereco").value = cfg.endereco || "";
   $("cfHorario").value = cfg.horario || "";
   $("cfInsta").value = cfg.instagram || "";
+  $("cfNtfy").value = cfg.ntfy_topico || "";
   const h = cfg.horarios || {};
   $("cfHorarios").innerHTML = DIAS.map(([k, nome]) => {
     const d = h[k] || { aberto: false, abre: "18:00", fecha: "23:30" };
@@ -226,7 +304,8 @@ $("cfSalvar").onclick = async () => {
     whatsapp, whatsapp2, chave_pix: $("cfPix").value.trim(), pix_tipo: $("cfPixTipo").value,
     pix_nome: $("cfPixNome").value.trim(), pix_cidade: $("cfPixCidade").value.trim(),
     frase: $("cfFrase").value.trim(), endereco: $("cfEndereco").value.trim(),
-    horarios, horario: $("cfHorario").value.trim(), instagram: insta ? "@" + insta : ""
+    horarios, horario: $("cfHorario").value.trim(), instagram: insta ? "@" + insta : "",
+    ntfy_topico: $("cfNtfy").value.trim().replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64)
   }, "Dados da loja salvos!");
   b.disabled = false;
   preencherConfig();
@@ -699,7 +778,7 @@ function abrirProduto(p) {
   $("jpPreco").value = p ? Number(p.preco).toFixed(2).replace(".", ",") : "";
   $("jpOferta").value = p && p.preco_oferta !== null ? Number(p.preco_oferta).toFixed(2).replace(".", ",") : "";
   $("jpCodigo").value = p ? (p.codigo || "") : proximoCodigo();
-  $("jpOpcoes").checked = p ? p.tem_opcoes : true;
+  $("jpOpcoes").checked = p ? p.tem_opcoes : !document.body.classList.contains("modelo-catalogo");
   $("jpAtivo").checked = p ? p.ativo : true;
   $("jpFalta").checked = p ? p.em_falta : false;
   $("jpTop").checked = p ? p.mais_vendido : false;
@@ -1344,7 +1423,7 @@ async function receberPrazo(e) {
 
 
 /* ---------- Lembrete da mensalidade do site (config.js → MENSALIDADE) ---------- */
-function mostrarMensalidade() {
+async function mostrarMensalidade() {
   const M = Object.assign({}, C.MENSALIDADE || {}, lojaInfo ? { VALOR: lojaInfo.mensalidade, DIA_VENCIMENTO: lojaInfo.vencimento_dia } : {}), el = $("faixaMensalidade");
   if (!el || !lojaInfo || !(Number(M.VALOR) > 0)) return;
   // data de hoje no horário de Brasília
@@ -1358,6 +1437,8 @@ function mostrarMensalidade() {
   if (!v) return;
   const chave = "mensalidade_paga_" + v.getFullYear() + "-" + (v.getMonth() + 1);
   if (ler(chave, false)) return;
+  const comp = v.getFullYear() + "-" + String(v.getMonth() + 1).padStart(2, "0");
+  try { const r = await banco.rpc("mensalidade_paga", { p_competencia: comp }); if (r.data === true) return; } catch (e) {}
   const falta = Math.round((v - hoje) / dia);
   const quando = falta > 1 ? `vence em ${falta} dias (dia ${v.getDate()})` : falta === 1 ? `vence amanhã (dia ${v.getDate()})`
     : falta === 0 ? "vence hoje" : `venceu dia ${v.getDate()}`;
@@ -1811,8 +1892,8 @@ $("listaContas").addEventListener("click", async e => {
 (() => {
   const base = location.origin + location.pathname.replace(/[^/]*$/, "");
   const preencher = () => {
-    if (!LOJA) return;
-    $("lkCatalogo").value = base + "?loja=" + LOJA;
+    if (!LOJA || !$("lkCatalogo")) return;
+    $("lkCatalogo").value = base + LOJA;
     $("lkPainel").value = base + "admin.html?loja=" + LOJA;
   };
   preencher();
@@ -1838,8 +1919,23 @@ $("listaContas").addEventListener("click", async e => {
     $("qrLista").innerHTML = lista.map(m => `<div class="qr-card"><img src="${imagemQr(m.link)}" alt="QR Code da mesa ${m.n}" loading="lazy"><strong>Mesa ${m.n}</strong></div>`).join("");
     return lista;
   }
-  $("qrGerar").onclick = gerar;
-  $("qrImprimir").onclick = async () => {
+  if ($("qrGerar")) $("qrGerar").onclick = gerar;
+
+  // aviso no celular (ntfy)
+  $("cfNtfyGerar").onclick = () => {
+    const rnd = Array.from(crypto.getRandomValues(new Uint8Array(4)), b => b.toString(16).padStart(2, "0")).join("");
+    $("cfNtfy").value = "prisma-" + (LOJA || "loja") + "-" + rnd;
+    aviso("Código criado. Agora toque em Salvar dados 👇");
+  };
+  $("cfNtfyTestar").onclick = async () => {
+    const t = $("cfNtfy").value.trim();
+    if (!t) return aviso("Primeiro gere o código.", true);
+    try {
+      await fetch("https://ntfy.sh/" + encodeURIComponent(t), { method: "POST", headers: { Title: "Teste da Prisma ✦" }, body: "Se apareceu no celular, está funcionando!" });
+      aviso("Aviso de teste enviado 📲");
+    } catch (e) { aviso("Não deu para enviar o teste.", true); }
+  };
+  if ($("qrImprimir")) $("qrImprimir").onclick = async () => {
     const lista = await gerar(); if (!lista) return;
     const nome = esc(cfg.nome || "");
     const w = window.open("", "_blank");

@@ -8,9 +8,9 @@
 <meta name="theme-color" content="#0b0a0e">
 <link rel="icon" href="icone.png">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="variables.css?v=p2">
-<link rel="stylesheet" href="style.css?v=p2">
-<link rel="stylesheet" href="admin.css?v=p2">
+<link rel="stylesheet" href="variables.css?v=p4">
+<link rel="stylesheet" href="style.css?v=p4">
+<link rel="stylesheet" href="admin.css?v=p4">
 </head>
 <body>
 <header class="topo" style="padding:14px 18px">
@@ -33,9 +33,33 @@
     <input class="campo" id="email" type="email" autocomplete="username">
     <label for="senha">Senha</label>
     <input class="campo" id="senha" type="password" autocomplete="current-password">
+    <div id="campoConfirma" class="escondido">
+      <label for="senha2">Repita a senha</label>
+      <input class="campo" id="senha2" type="password" autocomplete="new-password">
+    </div>
     <p class="erro" id="erroLogin"></p>
+    <p class="dica escondido" id="okLogin" style="color:#8fe3a9;font-weight:700"></p>
     <button class="btn-principal" id="entrar">Entrar</button>
+    <button class="btn-principal escondido" id="criarSenha">Criar minha senha</button>
+    <div class="links-login">
+      <button type="button" class="btn-link" id="modoPrimeiro">Primeiro acesso? Criar senha</button>
+      <button type="button" class="btn-link" id="modoEsqueci">Esqueci a senha</button>
+      <button type="button" class="btn-link escondido" id="modoEntrar">← Voltar para Entrar</button>
+    </div>
     <p class="dica" style="margin-top:10px;text-align:center">Use o e-mail e a senha que a Prisma liberou para você.</p>
+  </div>
+</div>
+
+<!-- Nova senha (link do e-mail "Esqueci a senha") -->
+<div class="login escondido" id="telaNovaSenha">
+  <div class="cartao">
+    <h2 style="color:var(--amarelo-texto,var(--amarelo))">Criar nova senha</h2>
+    <label for="novaSenha">Nova senha <span class="dica">(pelo menos 6 letras ou números)</span></label>
+    <input class="campo" id="novaSenha" type="password" autocomplete="new-password">
+    <label for="novaSenha2">Repita a nova senha</label>
+    <input class="campo" id="novaSenha2" type="password" autocomplete="new-password">
+    <p class="erro" id="erroNovaSenha"></p>
+    <button class="btn-principal" id="salvarNovaSenha">Salvar nova senha</button>
   </div>
 </div>
 
@@ -48,7 +72,6 @@
   <div class="barra-adm">
     <label class="chave"><input type="checkbox" id="chaveLoja"><span id="textoLoja">Loja aberta</span></label>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button class="btn-sec escondido" id="voltarPrisma">✦ Painel Prisma</button>
       <a class="btn-sec" href="index.html" style="text-decoration:none" target="_blank">🛍️ Ver catálogo</a>
       <button class="btn-sec" id="somLiga">🔔 Som ligado</button>
       <button class="btn-sec" id="sair">Sair</button>
@@ -89,7 +112,7 @@
   <!-- RELATÓRIOS -->
   <!-- CAIXA: dinheiro na gaveta, entradas e saídas -->
   <section class="sec escondido" id="sec-caixa">
-    <div class="bloco escondido" id="blocoContas">
+    <div class="bloco escondido so-pedidos" id="blocoContas">
       <h3 class="titulo-serif">🧾 Contas das mesas</h3>
       <p class="dica" style="margin-top:6px">A conta soma sozinha. Quando o cliente pagar, toque em como ele pagou.</p>
       <div id="listaContas" class="contas-grade"></div>
@@ -333,20 +356,6 @@
   <!-- CONFIGURAÇÕES -->
   <section class="sec escondido" id="sec-config">
     <div class="bloco">
-      <h3 class="titulo-serif">🔗 Links da sua loja</h3>
-      <p class="dica" style="margin-top:6px">Mande o link do catálogo para os clientes (WhatsApp, Instagram, Google).</p>
-      <div class="link-loja"><span>Catálogo</span><input class="campo" id="lkCatalogo" readonly><button class="btn-sec" data-copiar="lkCatalogo">📋 Copiar</button></div>
-      <div class="link-loja"><span>Painel</span><input class="campo" id="lkPainel" readonly><button class="btn-sec" data-copiar="lkPainel">📋 Copiar</button></div>
-      <details class="gratis-outro" style="margin-top:12px">
-        <summary>🍽️ QR Code das mesas (pedido pela mesa)</summary>
-        <p class="dica" style="margin-top:8px">Cada mesa tem o seu QR Code. O cliente aponta a câmera, faz o pedido e paga no final. Imprima e cole na mesa.</p>
-        <div class="linha-form"><label style="flex:0 0 160px">Quantas mesas?<input class="campo" id="qrQtd" inputmode="numeric" value="6"></label>
-          <button class="btn-sec" id="qrGerar" style="align-self:flex-end">Mostrar QR Codes</button>
-          <button class="btn-sec" id="qrImprimir" style="align-self:flex-end">🖨️ Imprimir</button></div>
-        <div id="qrLista" class="qr-grade"></div>
-      </details>
-    </div>
-    <div class="bloco">
       <h3 class="titulo-serif">🔢 Numeração dos pedidos</h3>
       <p style="margin-top:6px">O número de cada pedido é dado pelo <strong>sistema da loja</strong>, em ordem, o mesmo para todos os clientes. Dois pedidos nunca recebem o mesmo número.</p>
       <div class="linha-info"><span>Próximo pedido</span><strong id="cfProximo">Nº 01</strong></div>
@@ -387,6 +396,14 @@
       <label>Texto do horário <span class="dica">(opcional — se ficar vazio, o site monta sozinho com os horários acima)</span></label>
       <input class="campo" id="cfHorario" placeholder="Ex.: Ter a dom 18h–23h30">
 
+      <p style="margin-top:18px;font-weight:800">🔔 Aviso de pedido no celular <span class="dica">(mesmo com o painel fechado)</span></p>
+      <p class="dica">1) Instale no celular o app gratuito <strong>ntfy</strong> (Play Store / App Store). 2) Toque em <strong>Gerar código</strong> e depois em <strong>Salvar dados</strong>. 3) No app, toque em <strong>+</strong> e digite o mesmo código. Pronto: cada pedido novo apita no celular.</p>
+      <div class="linha-form" style="margin-top:6px">
+        <input class="campo" id="cfNtfy" placeholder="Código do aviso (deixe vazio para desligar)" style="max-width:360px">
+        <button class="btn-sec" id="cfNtfyGerar" type="button">Gerar código</button>
+        <button class="btn-sec" id="cfNtfyTestar" type="button">Testar aviso</button>
+      </div>
+
       <p style="margin-top:18px;font-weight:800">Redes sociais <span class="dica">(deixe em branco se não usar)</span></p>
       <label>📷 Instagram</label>
       <input class="campo" id="cfInsta" placeholder="@sualoja" style="max-width:420px">
@@ -398,9 +415,9 @@
 
 <div class="toast escondido" id="toast"></div>
 
-<script src="config.js?v=p2"></script>
+<script src="config.js?v=p4"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="comum.js?v=p2"></script>
-<script src="admin.js?v=p2"></script>
+<script src="comum.js?v=p4"></script>
+<script src="admin.js?v=p4"></script>
 </body>
 </html>

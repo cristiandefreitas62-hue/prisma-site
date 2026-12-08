@@ -396,3 +396,7 @@ body.claro{--amarelo-texto:#8a6500}
 .qr-card{background:#fff;color:#111;border-radius:12px;padding:10px;text-align:center}
 .qr-card img{width:100%;height:auto;display:block}
 .qr-card strong{display:block;margin-top:4px}
+
+.links-login{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn-link{background:none;color:var(--amarelo-texto);font-weight:600;font-size:14px;padding:4px 0;text-decoration:underline}
+.modelo-catalogo #menu [data-sec="mesa"],.modelo-catalogo #menu [data-sec="estoque"],.modelo-catalogo .so-pedidos{display:none!important}

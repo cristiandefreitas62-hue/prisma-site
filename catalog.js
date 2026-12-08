@@ -273,8 +273,8 @@ if ($("paginaProduto")) {
     salvarSacola();
     sessionStorage.setItem("aviso", "✓ " + item.nome + " na sacola");
     // volta para o cardápio no mesmo lugar em que o cliente estava
-    if (document.referrer && new URL(document.referrer).pathname === new URL("index.html", location.href).pathname && history.length > 1) history.back();
-    else location.href = "index.html";
+    if (document.referrer && new URL(document.referrer).pathname === new URL(URL_CATALOGO, location.href).pathname && history.length > 1) history.back();
+    else location.href = URL_CATALOGO;
   };
 
   (async () => {
@@ -287,7 +287,7 @@ if ($("paginaProduto")) {
     item = todosItens[chave];
     if (!item) {
       $("conteudoProduto").innerHTML = `<div class="vazio"><p style="font-size:40px">✦</p><p>Esse item não está mais no catálogo.</p>
-        <a class="btn-principal" style="display:block;text-decoration:none;text-align:center" href="index.html">Ver o catálogo</a></div>`;
+        <a class="btn-principal" style="display:block;text-decoration:none;text-align:center" href="${URL_CATALOGO}">Ver o catálogo</a></div>`;
       return;
     }
     document.title = item.nome + " | " + D.cfg.nome;

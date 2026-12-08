@@ -13,7 +13,7 @@ const MESA = (() => {
   if (n > 0 && t) {
     const m = { n: String(n), t, ate: Date.now() + 6 * 3600000 };   // vale por 6 horas
     guardar("mesa", m);
-    history.replaceState(null, "", location.pathname);              // tira o código da barra de endereço
+    history.replaceState(null, "", URL_CATALOGO);              // tira o código da barra de endereço
     return m;
   }
   const m = ler("mesa", null);
@@ -21,7 +21,7 @@ const MESA = (() => {
   if (m) guardar("mesa", null);
   return null;
 })();
-function sairDaMesa() { guardar("mesa", null); location.href = "index.html"; }
+function sairDaMesa() { guardar("mesa", null); location.href = URL_CATALOGO; }
 // faixa "Você está na Mesa X" com a conta da mesa (soma sozinha tudo o que a mesa pediu)
 function montarFaixaMesa() {
   const el = $("faixaMesa"); if (!el || !MESA) return;
@@ -147,7 +147,7 @@ if ($("paginaCarrinho")) {
   function desenharSacola() {
     if (!sacola.length) {
       $("itensSacola").innerHTML = `<div class="vazio"><p style="font-size:40px">🛍️</p><p>Sua sacola está vazia.</p>
-        <a class="btn-principal" style="display:block;text-decoration:none;text-align:center" href="index.html">Ver o catálogo</a></div>`;
+        <a class="btn-principal" style="display:block;text-decoration:none;text-align:center" href="${URL_CATALOGO}">Ver o catálogo</a></div>`;
       $("areaFinalizar").classList.add("escondido");
       return;
     }
@@ -164,7 +164,7 @@ if ($("paginaCarrinho")) {
         </div>
         <div class="valor">${dinheiro(precoUnit(l) * l.qtd)}</div>
       </div>`;
-    }).join("") + `<a class="btn-sec" href="index.html" style="display:inline-block;margin-top:12px;text-decoration:none">+ Adicionar mais itens</a>`;
+    }).join("") + `<a class="btn-sec" href="${URL_CATALOGO}" style="display:inline-block;margin-top:12px;text-decoration:none">+ Adicionar mais itens</a>`;
     atualizarResumo();
   }
   $("itensSacola").addEventListener("click", e => {
@@ -343,8 +343,8 @@ if ($("paginaCarrinho")) {
     const { pedido_id, pedido_numero, pedido_total } = data[0];
     if (MESA) { MESA.pediu = true; guardar("mesa", MESA); }   // para sair da mesa quando a conta for fechada
 
-    if (C.NTFY_TOPICO) {
-      fetch("https://ntfy.sh/" + encodeURIComponent(C.NTFY_TOPICO), {
+    if (D.cfg.ntfy_topico) {   // aviso no celular da loja (app ntfy)
+      fetch("https://ntfy.sh/" + encodeURIComponent(D.cfg.ntfy_topico), {
         method: "POST",
         headers: { Title: "Novo pedido #" + pedido_numero, Tags: "shopping_bags" },
         body: `${pedido.cliente_nome} - ${dinheiro(pedido_total)} - ${entrega ? "Entrega" : "Retirada"}`

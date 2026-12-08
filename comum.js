@@ -12,16 +12,32 @@ function esc(t) {
 function slug(t) { return String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
 
 /* ---------- Qual loja? ----------
-   O link da loja é: endereço-do-site/?loja=nome-da-loja
+   O link da loja é: endereço-do-site/nome-da-loja  (ou endereço-do-site/?loja=nome-da-loja)
    O nome fica guardado no aparelho, então as outras páginas já sabem qual é a loja. */
+const PAGINAS_DO_SITE = ["index", "produto", "carrinho", "pedido", "politica", "admin", "prisma"];
 const LOJA = (() => {
   let s = (new URLSearchParams(location.search).get("loja") || "").toLowerCase().replace(/[^a-z0-9-]/g, "");
+  if (!s) {   // link curto: site/nome-da-loja
+    const m = location.pathname.match(/^\/([a-z0-9-]{2,40})$/i);
+    if (m && !PAGINAS_DO_SITE.includes(m[1].toLowerCase())) s = m[1].toLowerCase();
+  }
   try {
     if (s) localStorage.setItem("prisma_loja", s);
     else s = localStorage.getItem("prisma_loja") || "";
   } catch (e) {}
   return s;
 })();
+// endereço do catálogo desta loja (ex.: "mota"), usado nos botões "voltar ao catálogo"
+const URL_CATALOGO = LOJA || "./";
+
+// o endereço do site sozinho (sem loja) abre a tela de login
+(() => {
+  const p = location.pathname;
+  const raiz = /\/(index(\.html)?)?$/.test(p) && !new URLSearchParams(location.search).has("loja");
+  if (raiz) location.replace(p.replace(/(index(\.html)?)?$/, "") + "admin");
+})();
+document.querySelectorAll('a[href="index.html"]').forEach(a => a.setAttribute("href", URL_CATALOGO));
+
 function trocarLoja(novo) { try { localStorage.setItem("prisma_loja", novo); } catch (e) {} }
 
 // Conexão com o Supabase. O cabeçalho "x-loja" diz ao banco qual é a loja.
@@ -108,7 +124,7 @@ async function carregarDados() {
   return {
     online: true,
     cfg: {
-      nome: c.nome || "", whatsapp: c.whatsapp || "", whatsapp2: c.whatsapp2 || "",
+      nome: c.nome || "", whatsapp: c.whatsapp || "", whatsapp2: c.whatsapp2 || "", ntfy_topico: c.ntfy_topico || "",
       chave_pix: c.chave_pix || "", pix_tipo: c.pix_tipo || "telefone", pix_nome: c.pix_nome || "", pix_cidade: c.pix_cidade || "",
       frase: c.frase || "", endereco: c.endereco || "", horario: c.horario || "", horarios: c.horarios || null, instagram: c.instagram || "",
       desconto_pix: Number(c.desconto_pix || 0), aberta: c.aberta !== false,
@@ -257,7 +273,7 @@ function vigiarContaMesa() {
     const d = document.createElement("div"); d.className = "conta-fechada";
     d.innerHTML = `<div class="conta-fechada-caixa"><div style="font-size:44px">✅</div><strong>Conta da Mesa ${esc(m.n)} fechada!</strong>
       <p>Obrigado pela visita e volte sempre 💜</p><button class="btn-principal" type="button">OK</button></div>`;
-    d.querySelector("button").onclick = () => { location.href = "index.html"; };
+    d.querySelector("button").onclick = () => { location.href = URL_CATALOGO; };
     document.body.appendChild(d);
   };
   setTimeout(checar, 1500); setInterval(checar, 20000);

@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>if (/^\/[^/.]+\/$/.test(location.pathname)) location.replace(location.pathname.slice(0, -1) + location.search);</script>
 <title>Catálogo e pedidos</title>
 <meta name="description" content="Veja o catálogo e faça seu pedido pelo celular.">
 <meta name="theme-color" content="#0b0a0e">
@@ -15,8 +16,8 @@
 <link rel="icon" href="icone.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="variables.css?v=p2">
-<link rel="stylesheet" href="style.css?v=p2">
+<link rel="stylesheet" href="variables.css?v=p4">
+<link rel="stylesheet" href="style.css?v=p4">
 </head>
 <body>
 
@@ -54,10 +55,10 @@
   <a href="carrinho.html" id="abrirSacola"><span>🛍️ Ver sacola (<span id="qtdSacola">0</span>)</span><span id="totalBarra">R$ 0,00</span></a>
 </div>
 
-<script src="config.js?v=p2"></script>
+<script src="config.js?v=p4"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="comum.js?v=p2"></script>
-<script src="cart.js?v=p2"></script>
-<script src="catalog.js?v=p2"></script>
+<script src="comum.js?v=p4"></script>
+<script src="cart.js?v=p4"></script>
+<script src="catalog.js?v=p4"></script>
 </body>
 </html>

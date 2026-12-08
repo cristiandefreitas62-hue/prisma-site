@@ -8,9 +8,9 @@
 <meta name="theme-color" content="#0b0a0e">
 <link rel="icon" href="icone.png">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="variables.css?v=p3">
-<link rel="stylesheet" href="style.css?v=p3">
-<link rel="stylesheet" href="admin.css?v=p3">
+<link rel="stylesheet" href="variables.css?v=p4">
+<link rel="stylesheet" href="style.css?v=p4">
+<link rel="stylesheet" href="admin.css?v=p4">
 <style>
   body{padding:0;background:var(--preto)}
   .app{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
@@ -71,6 +71,10 @@
   .tabela-p th{color:var(--cinza);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
   .tabela-p .dir{text-align:right;white-space:nowrap}
   .vazio-p{color:var(--cinza);text-align:center;padding:30px 10px}
+  .selo.pago{background:#10251b;color:#6fe3a6}
+  .bt-receber{background:var(--amarelo);color:#fff;border-radius:10px;padding:7px 12px;font-weight:700;font-size:13px;margin-left:6px}
+  .bt-receber.desf{background:var(--preto3);color:var(--cinza)}
+  .hist td{background:#100e14;color:var(--cinza);font-size:13px}
   .topo-movel{display:none}
   @media(max-width:860px){
     .app{grid-template-columns:1fr}
@@ -98,11 +102,12 @@
 
 <div class="app escondido" id="app">
   <aside class="lateral" id="lateral">
-    <div class="marca-lat"><img src="logo.svg" alt=""><div><b>PRISMA</b><small>Painel da administradora</small></div></div>
+    <div class="marca-lat"><img src="logo.svg" alt=""><div><b>PRISMA</b><small>Painel Prisma</small></div></div>
     <button class="item-menu ativa" data-sec="geral"><span class="ic">✦</span>Visão geral</button>
     <button class="item-menu" data-sec="lojas"><span class="ic">🏪</span>Lojas<span class="cont" id="nLojas">0</span></button>
     <button class="item-menu" data-sec="nova"><span class="ic">➕</span><span id="txtNova">Nova loja</span></button>
     <button class="item-menu" data-sec="mensalidades"><span class="ic">💳</span>Mensalidades<span class="cont escondido" id="nVence"></span></button>
+    <a class="item-menu" id="linkDemo" href="demo" target="_blank" style="text-decoration:none"><span class="ic">🎬</span>Loja demonstração</a>
     <a class="item-menu" href="https://prisma-site-a9z.pages.dev" target="_blank" style="text-decoration:none"><span class="ic">🌐</span>Site da Prisma</a>
     <div class="rodape-lat"><span id="meuEmail"></span><button class="btn-sec" id="sair">Sair</button></div>
   </aside>
@@ -138,6 +143,11 @@
             <select class="campo" id="lPlano"><option>Essencial</option><option>Premium</option><option>Compra única</option></select></div>
           <div><label>Mensalidade (R$) <span class="dica">(0 = sem lembrete)</span></label><input class="campo" id="lMens" inputmode="decimal" placeholder="59,90"></div>
           <div><label>Dia do vencimento</label><input class="campo" id="lVenc" inputmode="numeric" value="10"></div>
+          <div><label>Tipo de loja</label>
+            <select class="campo" id="lModelo">
+              <option value="pedidos">Pedidos com preparo (lanchonete, doceria, marmitaria...)</option>
+              <option value="catalogo">Catálogo (roupas, presentes, auto peças, lojas em geral)</option>
+            </select></div>
           <div><label class="check" style="margin-top:30px"><input type="checkbox" id="lAtiva" checked> Loja no ar</label></div>
           <div class="largo"><label>E-mails que entram no painel da loja <span class="dica">(um por linha)</span></label><textarea class="campo" id="lEmails" rows="2"></textarea></div>
         </div>
@@ -162,9 +172,9 @@
 
 <div class="toast escondido" id="toast"></div>
 
-<script src="config.js?v=p3"></script>
+<script src="config.js?v=p4"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="comum.js?v=p3"></script>
-<script src="prisma.js?v=p3"></script>
+<script src="comum.js?v=p4"></script>
+<script src="prisma.js?v=p4"></script>
 </body>
 </html>
