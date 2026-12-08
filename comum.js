@@ -37,6 +37,8 @@ const URL_CATALOGO = LOJA || "./";
   if (raiz) location.replace(p.replace(/(index(\.html)?)?$/, "") + "admin");
 })();
 document.querySelectorAll('a[href="index.html"]').forEach(a => a.setAttribute("href", URL_CATALOGO));
+// botão "Painel" no catálogo: abre o painel DESTA loja
+if (LOJA) document.querySelectorAll('a[href="admin.html"]').forEach(a => a.setAttribute("href", "admin.html?loja=" + LOJA));
 
 function trocarLoja(novo) { try { localStorage.setItem("prisma_loja", novo); } catch (e) {} }
 
