@@ -150,3 +150,7 @@ body.inicio-d .status-loja::before{width:5px!important;height:5px!important;box-
 .b-andamento{background:var(--creme)!important;color:#000!important}
 footer#rodape{border-top:1px solid var(--linha)!important}
 .armadilha{position:absolute!important;left:-9999px!important;width:1px;height:1px;overflow:hidden}
+
+/* botões soltos no fim de um quadro: espaço em cima para não grudar no campo */
+.painel-p > .btn-principal.curto,.bloco > .btn-principal.curto,.painel-p > .grade-form + .btn-principal,.bloco > .grade-form + .btn-principal{margin-top:18px!important}
+.painel-p > .linha-form,.bloco > .linha-form{margin-top:14px}
