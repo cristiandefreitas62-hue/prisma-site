@@ -154,3 +154,33 @@ footer#rodape{border-top:1px solid var(--linha)!important}
 /* botões soltos no fim de um quadro: espaço em cima para não grudar no campo */
 .painel-p > .btn-principal.curto,.bloco > .btn-principal.curto,.painel-p > .grade-form + .btn-principal,.bloco > .grade-form + .btn-principal{margin-top:18px!important}
 .painel-p > .linha-form,.bloco > .linha-form{margin-top:14px}
+
+/* ---------- CATÁLOGO DE LOJAS (roupas, autopeças...): grade de fotos ---------- */
+.grade-loja{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:640px){.grade-loja{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}}
+@media(min-width:960px){.grade-loja{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.card-loja{display:flex;flex-direction:column;text-decoration:none;color:var(--creme);background:#050505;border:1px solid var(--linha);border-radius:6px;overflow:hidden;transition:border-color .2s,transform .2s}
+.card-loja:hover{border-color:rgba(57,255,110,.45);transform:translateY(-2px)}
+.card-loja-foto{position:relative;aspect-ratio:4/5;background:#0b0b0b;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.card-loja-foto img{width:100%;height:100%;object-fit:cover;display:block}
+.card-loja-foto>span{font-family:var(--fonte-titulo);font-size:54px;font-style:italic;color:rgba(243,235,221,.22)}
+.card-loja-foto em{position:absolute;left:8px;top:8px;font-style:normal;margin:0!important;background:#000!important}
+.card-loja-foto em.selo-esgotado{left:auto;right:8px;color:var(--cinza);border:1px solid var(--linha-forte);padding:2px 6px;font-size:9.5px;letter-spacing:1.4px;text-transform:uppercase;border-radius:2px}
+.card-loja.esgotado .card-loja-foto img{filter:grayscale(1);opacity:.5}
+.card-loja-info{padding:10px 12px 14px;display:flex;flex-direction:column;gap:3px}
+.card-loja-marca{text-transform:uppercase;letter-spacing:1.8px;font-size:9.5px;color:var(--cinza)}
+.card-loja-info strong{font-family:var(--fonte-titulo);font-weight:600;font-size:17px;line-height:1.15;letter-spacing:.3px}
+.card-loja-info .preco{font-size:15px;margin-top:4px}
+.vitrine-loja .secao h2{font-size:28px!important}
+/* página do produto da loja */
+.detalhes-loja{display:flex;gap:22px;flex-wrap:wrap;margin:14px 0 4px;padding:12px 0;border-top:1px solid var(--linha);border-bottom:1px solid var(--linha)}
+.detalhes-loja span{display:flex;flex-direction:column;font-size:15px}
+.detalhes-loja small{text-transform:uppercase;letter-spacing:1.8px;font-size:9.5px;color:var(--cinza);margin-bottom:2px}
+.compat-loja{margin-top:14px}.compat-loja p{color:var(--cinza);line-height:1.6;margin-top:4px}
+.escolha-loja{margin-top:16px}
+.escolha-loja h3 span{color:var(--neon);font-style:italic}
+.chips-loja{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chips-loja button{min-width:46px;padding:10px 14px!important;background:transparent!important;color:var(--creme)!important;border:1px solid var(--linha-forte)!important;border-radius:4px!important;font-size:13px!important;letter-spacing:1px}
+.chips-loja button.on{border-color:var(--neon)!important;color:var(--neon)!important;box-shadow:0 0 0 1px var(--neon) inset}
+.vitrine-loja .produto-foto{max-height:460px;object-fit:contain;background:#0b0b0b}
+.produto-selos{display:flex;gap:8px;flex-wrap:wrap}

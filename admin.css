@@ -446,3 +446,7 @@ body.claro{--amarelo-texto:#167a3a}
 #resPico .col.top .bar{box-shadow:0 0 16px rgba(243,235,221,.8)}
 .top-linha .barra-bg i{background:linear-gradient(90deg,#16a862,#22d37a)}
 .selo-d.aberta{background:rgba(243,235,221,.16);color:var(--azul-claro)}
+
+/* campos só do catálogo de lojas (roupas, autopeças...) */
+.so-loja{display:none}
+.modelo-catalogo .so-loja{display:block}

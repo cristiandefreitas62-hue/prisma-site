@@ -13,6 +13,9 @@ function urlSegura(u) {
   try { const x = new URL(String(u || ""), location.href); return /^https?:$/.test(x.protocol) ? x.href : "#"; } catch (e) { return "#"; }
 }
 
+// "P, M, G" -> ["P", "M", "G"]
+function listaOpcoes(t) { return [...new Set(String(t || "").split(/[,;\n]/).map(x => x.trim()).filter(Boolean))].slice(0, 30); }
+
 function esc(t) {
   return String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
@@ -72,7 +75,7 @@ function ler(chave, padrao) { try { const v = localStorage.getItem(chaveLocal(ch
 const PAGINA_CLIENTE = !/\/(admin|prisma)(\.html)?\/?$/.test(location.pathname);
 function telaSemLoja(titulo, texto) {
   document.body.className = "";
-  document.body.innerHTML = `<div class="sem-loja"><img src="logo.svg?v=p19" alt="Prisma"><h1>${esc(titulo)}</h1><p>${esc(texto)}</p><a class="btn-sem-loja" href="admin.html">🔐 Entrar no painel</a></div>`;
+  document.body.innerHTML = `<div class="sem-loja"><img src="logo.svg?v=p20" alt="Prisma"><h1>${esc(titulo)}</h1><p>${esc(texto)}</p><a class="btn-sem-loja" href="admin.html">🔐 Entrar no painel</a></div>`;
 }
 if (PAGINA_CLIENTE && (!LOJA || !configOk)) {
   document.addEventListener("DOMContentLoaded", () => telaSemLoja(
@@ -85,13 +88,14 @@ function iconeCategoria(nome) { return ""; }
 /* Carrega o catálogo da loja (do Supabase) */
 async function carregarDados() {
   if (!banco || !LOJA) throw new Error("SEM_LOJA");
-  const [cfg, cats, prods, adds, combos, bairros] = await Promise.all([
+  const [cfg, cats, prods, adds, combos, bairros, info] = await Promise.all([
     banco.from("config").select(CFG_PUBLICO).eq("id", 1).maybeSingle(),
     banco.from("categorias").select("*").order("ordem").order("nome"),
     banco.from("produtos").select("*").eq("ativo", true).order("ordem").order("nome"),
     banco.from("adicionais").select("*").eq("ativo", true).order("ordem").order("nome"),
     banco.from("combos").select("*").eq("ativo", true).order("criado_em"),
-    banco.from("bairros").select("*").order("nome")
+    banco.from("bairros").select("*").order("nome"),
+    banco.rpc("info_loja").then(r => r, () => ({ data: null }))   // lanchonete ou loja
   ]);
   if (prods.error || cfg.error) throw (prods.error || cfg.error);
   if (!cfg.data) {
@@ -125,6 +129,8 @@ async function carregarDados() {
       tipo: "produto", id: p.id, nome: p.nome, desc: p.descricao, categoria: p.categoria,
       preco: Number(oferta ? p.preco_oferta : p.preco), precoAntigo: oferta ? Number(p.preco) : null,
       opcoes: p.tem_opcoes, foto: p.foto_url ? urlSegura(p.foto_url) : null, maisVendido: !!p.mais_vendido, combina: !!p.combina,
+      codigo: p.codigo || "", marca: p.marca || "", compat: p.compatibilidade || "",
+      tamanhos: listaOpcoes(p.tamanhos), cores: listaOpcoes(p.cores),
       esgotado: p.em_falta || (p.estoque !== null && p.estoque <= 0)
     };
   });
@@ -140,6 +146,7 @@ async function carregarDados() {
   const c = cfg.data || {};
   return {
     online: true,
+    modelo: (info && info.data && info.data.modelo) || "pedidos",
     cfg: {
       nome: c.nome || "", whatsapp: c.whatsapp || "", whatsapp2: c.whatsapp2 || "",
       chave_pix: c.chave_pix || "", pix_tipo: c.pix_tipo || "telefone", pix_nome: c.pix_nome || "", pix_cidade: c.pix_cidade || "",

@@ -6,19 +6,19 @@
 <meta name="robots" content="noindex">
 <title>Painel da loja | Prisma</title>
 <meta name="theme-color" content="#000000">
-<link rel="icon" href="icone.png?v=p19">
+<link rel="icon" href="icone.png?v=p20">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="variables.css?v=p19">
-<link rel="stylesheet" href="style.css?v=p19">
-<link rel="stylesheet" href="admin.css?v=p19">
-<link rel="stylesheet" href="elegante.css?v=p19">
+<link rel="stylesheet" href="variables.css?v=p20">
+<link rel="stylesheet" href="style.css?v=p20">
+<link rel="stylesheet" href="admin.css?v=p20">
+<link rel="stylesheet" href="elegante.css?v=p20">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icone-192.png">
 </head>
 <body>
 <header class="topo" style="padding:14px 18px">
   <div class="topo-inner">
-    <img src="logo.svg?v=p19" alt="" class="logo-prisma" style="width:52px;height:52px">
+    <img src="logo.svg?v=p20" alt="" class="logo-prisma" style="width:52px;height:52px">
     <div style="flex:1;min-width:0">
       <div class="marca" style="font-size:30px" id="nomeLojaPainel">PAINEL DA LOJA</div>
       <div class="frase">Painel Prisma</div>
@@ -258,7 +258,11 @@
         <div><label>Preço (R$)</label><input class="campo" id="jpPreco" inputmode="decimal"></div>
         <div><label>Preço de oferta (R$) <span class="dica">(opcional)</span></label><input class="campo" id="jpOferta" inputmode="decimal"></div>
         <div><label>Código <span class="dica">(opcional)</span></label><input class="campo" id="jpCodigo" maxlength="30" placeholder="Ex.: 101"></div>
-        <div></div>
+        <div class="so-loja"><label>Marca <span class="dica">(opcional)</span></label><input class="campo" id="jpMarca" maxlength="60" placeholder="Ex.: Bosch, Nike"></div>
+        <div class="so-loja"><label>Tamanhos <span class="dica">(separe com vírgula — o cliente escolhe um)</span></label><input class="campo" id="jpTamanhos" maxlength="300" placeholder="Ex.: P, M, G, GG  ou  36, 38, 40"></div>
+        <div class="so-loja"><label>Cores <span class="dica">(separe com vírgula — o cliente escolhe uma)</span></label><input class="campo" id="jpCores" maxlength="300" placeholder="Ex.: Preto, Branco, Azul"></div>
+        <div class="largo so-loja"><label>Serve em / compatibilidade <span class="dica">(opcional — para autopeças: carros, modelos e anos)</span></label><textarea class="campo" id="jpCompat" rows="2" maxlength="1000" placeholder="Ex.: Gol G5 2009 a 2016, Voyage 2010 a 2016, Fox 1.6"></textarea></div>
+        <div class="so-pedidos"></div>
         <div class="largo">
           <label class="check"><input type="checkbox" id="jpOpcoes"> Mostrar "tirar itens" e "extras"</label>
           <label class="check"><input type="checkbox" id="jpAtivo"> Mostrar no site</label>
@@ -480,9 +484,9 @@
 
 <div class="toast escondido" id="toast"></div>
 
-<script src="config.js?v=p19"></script>
+<script src="config.js?v=p20"></script>
 <script src="supabase.js?v=2.120.0"></script>
-<script src="comum.js?v=p19"></script>
-<script src="admin.js?v=p19"></script>
+<script src="comum.js?v=p20"></script>
+<script src="admin.js?v=p20"></script>
 </body>
 </html>

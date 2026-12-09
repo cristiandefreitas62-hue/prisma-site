@@ -842,6 +842,10 @@ function abrirProduto(p) {
   $("jpPreco").value = p ? Number(p.preco).toFixed(2).replace(".", ",") : "";
   $("jpOferta").value = p && p.preco_oferta !== null ? Number(p.preco_oferta).toFixed(2).replace(".", ",") : "";
   $("jpCodigo").value = p ? (p.codigo || "") : proximoCodigo();
+  $("jpMarca").value = p ? (p.marca || "") : "";
+  $("jpTamanhos").value = p ? (p.tamanhos || "") : "";
+  $("jpCores").value = p ? (p.cores || "") : "";
+  $("jpCompat").value = p ? (p.compatibilidade || "") : "";
   $("jpOpcoes").checked = p ? p.tem_opcoes : !document.body.classList.contains("modelo-catalogo");
   $("jpAtivo").checked = p ? p.ativo : true;
   $("jpFalta").checked = p ? p.em_falta : false;
@@ -922,6 +926,11 @@ $("jpSalvar").onclick = async () => {
       nome, categoria, codigo, descricao: $("jpDesc").value.trim(), preco, preco_oferta: oferta,
       tem_opcoes: $("jpOpcoes").checked, ativo: $("jpAtivo").checked, em_falta: $("jpFalta").checked, mais_vendido: $("jpTop").checked, combina: $("jpCombina").checked
     };
+    if (document.body.classList.contains("modelo-catalogo")) {   // detalhes de loja (roupas, autopeças...)
+      const lista = id => [...new Set($(id).value.split(",").map(x => x.trim()).filter(Boolean))].join(", ");
+      Object.assign(dados, { marca: $("jpMarca").value.trim().slice(0, 60), tamanhos: lista("jpTamanhos").slice(0, 300),
+        cores: lista("jpCores").slice(0, 300), compatibilidade: $("jpCompat").value.trim().slice(0, 1000) });
+    }
     if (fotoNova) dados.foto_url = await enviarFoto(fotoNova, id);
     else if (fotoRemover) dados.foto_url = null;
     let res;

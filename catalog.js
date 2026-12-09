@@ -16,6 +16,7 @@ function listaCombina(item) {
 }
 // o produto tem escolhas (tirar, adicionais, combina)? Se não tiver, o + coloca direto na sacola
 function temEscolhas(item) {
+  if ((item.tamanhos && item.tamanhos.length) || (item.cores && item.cores.length)) return true;
   return !!item.opcoes && (ingredientes(item).length > 0 || D.adicionais.length > 0 || listaCombina(item).length > 0);
 }
 function avisoRapido(texto) {
@@ -49,11 +50,26 @@ if ($("cardapio")) {
     const aberta = lojaAbertaAgora();
     let html = "", nav = "";
     D.categorias.forEach(cat => {
-      const itens = cat.itens.filter(i => !f || slug(i.nome + " " + i.desc + " " + cat.nome).replace(/-/g, " ").includes(f));
+      const itens = cat.itens.filter(i => !f || slug([i.nome, i.desc, cat.nome, i.marca, i.codigo, i.compat].join(" ")).replace(/-/g, " ").includes(f));
       if (!itens.length) return;
       const id = "cat-" + slug(cat.nome);
       nav += `<a href="#${id}">${iconeCategoria(cat.nome)} ${esc(cat.nome)}</a>`;
-      html += `<section class="secao" id="${id}"><h2>${esc(cat.nome)}</h2><div class="lista">`;
+      html += `<section class="secao" id="${id}"><h2>${esc(cat.nome)}</h2><div class="${D.modelo === "catalogo" ? "grade-loja" : "lista"}">`;
+      if (D.modelo === "catalogo") {   // loja: grade de fotos (2 por linha no celular)
+        itens.forEach(i => {
+          const k = chaveItem(i.tipo, i.id);
+          html += `<a class="card-loja ${i.esgotado ? "esgotado" : ""}" href="produto.html?item=${encodeURIComponent(k)}" data-ver="${esc(k)}">
+            <div class="card-loja-foto">${i.foto ? `<img src="${esc(urlSegura(i.foto))}" alt="" loading="lazy">` : `<span>${esc((i.nome || "?").charAt(0))}</span>`}
+              ${i.precoAntigo ? `<em class="selo-oferta">Oferta</em>` : ""}${i.esgotado ? `<em class="selo-esgotado">Esgotado</em>` : ""}</div>
+            <div class="card-loja-info">
+              ${i.marca ? `<small class="card-loja-marca">${esc(i.marca)}</small>` : ""}
+              <strong>${esc(i.nome)}</strong>
+              <div class="preco">${i.precoAntigo ? `<span class="preco-antigo">${dinheiro(i.precoAntigo)}</span>` : ""}${dinheiro(i.preco)}</div>
+            </div></a>`;
+        });
+        html += `</div></section>`;
+        return;
+      }
       itens.forEach(i => {
         const k = chaveItem(i.tipo, i.id);
         const q = sacola.filter(l => l.tipo === i.tipo && l.id === i.id).reduce((s, l) => s + l.qtd, 0);
@@ -136,6 +152,10 @@ if ($("cardapio")) {
     try { await prepararDados(); }
     catch (e) { if ($("cardapio")) $("cardapio").innerHTML = `<p class="vazio">Não conseguimos carregar o catálogo. Confira a internet e recarregue a página.</p>`; return; }
     const cfg = D.cfg;
+    if (D.modelo === "catalogo") {
+      document.body.classList.add("vitrine-loja");
+      $("busca").placeholder = "Buscar produto, marca, código" + (D.categorias.some(c => c.itens.some(i => i.compat)) ? " ou carro" : "");
+    }
     $("slogan").textContent = cfg.frase || "";
     $("nomeLoja").textContent = cfg.nome;
     document.title = cfg.nome + " | Catálogo e pedidos";
@@ -244,9 +264,32 @@ if ($("paginaProduto")) {
     window.scrollTo({ top: Math.max(0, destino), behavior: "smooth" });
   });
 
+  // tamanho e cor (lojas): o cliente escolhe tocando
+  let tamanho = "", cor = "";
+  function desenharEscolhas() {
+    const bloco = (titulo, lista, atual, tipo) => lista.length ? `<div class="escolha-loja"><h3 class="titulo-etapa">${titulo}${atual ? `: <span>${esc(atual)}</span>` : ""}</h3>
+      <div class="chips-loja">${lista.map(v => `<button type="button" class="${v === atual ? "on" : ""}" data-${tipo}="${esc(v)}">${esc(v)}</button>`).join("")}</div></div>` : "";
+    $("escolhasLoja").innerHTML = bloco("Tamanho", item.tamanhos || [], tamanho, "tam") + bloco("Cor", item.cores || [], cor, "cor");
+  }
+  $("escolhasLoja").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.tam !== undefined) tamanho = b.dataset.tam;
+    if (b.dataset.cor !== undefined) cor = b.dataset.cor;
+    desenharEscolhas(); atualizarBotao();
+  });
+  const faltaEscolher = () => (item.tamanhos.length && !tamanho) ? "Escolha o tamanho" : (item.cores.length && !cor) ? "Escolha a cor" : "";
+  function obsComEscolhas() {
+    const partes = [];
+    if (tamanho) partes.push("Tamanho " + tamanho);
+    if (cor) partes.push("Cor " + cor);
+    const obs = $("itemObs").value.trim();
+    if (obs) partes.push(obs);
+    return partes.join(" · ").slice(0, 140);
+  }
+
   function linhaAtual() {
     return {
-      tipo: item.tipo, id: item.id, qtd, obs: $("itemObs").value.trim(),
+      tipo: item.tipo, id: item.id, qtd, obs: obsComEscolhas(),
       sem: [...sem],
       add: Object.keys(adds).map(id => ({ id: Number(id), nome: adicionaisPorId[id].nome, qtd: adds[id], preco: adicionaisPorId[id].preco }))
     };
@@ -257,6 +300,8 @@ if ($("paginaProduto")) {
     const botao = $("confirmarItem");
     if (item.esgotado) { botao.disabled = true; botao.textContent = "Esgotado no momento"; return; }
     if (!lojaAbertaAgora()) { botao.disabled = true; botao.textContent = "Loja fechada agora"; return; }
+    const falta = faltaEscolher();
+    if (falta) { botao.disabled = true; botao.textContent = falta; return; }
     botao.disabled = false;
     botao.textContent = "Adicionar · " + dinheiro(precoUnit(linhaAtual()) * qtd + totalCombina());
   }
@@ -298,6 +343,14 @@ if ($("paginaProduto")) {
     if (item.foto) { $("itemFoto").src = urlSegura(item.foto); $("itemFoto").alt = item.nome; }
     $("itemSelos").innerHTML = (item.maisVendido ? `<span class="selo-top">Mais vendido</span>` : "") + (item.precoAntigo ? `<span class="selo-oferta" style="margin-left:0">OFERTA</span>` : "");
     $("itemPreco").innerHTML = (item.precoAntigo ? `<span class="preco-antigo">${dinheiro(item.precoAntigo)}</span>` : "") + dinheiro(item.preco);
+    // detalhes de loja: marca, código e "serve em"
+    const det = [];
+    if (item.marca) det.push(`<span><small>Marca</small>${esc(item.marca)}</span>`);
+    if (D.modelo === "catalogo" && item.codigo) det.push(`<span><small>Código</small>${esc(item.codigo)}</span>`);
+    $("itemDetalhes").innerHTML = det.length ? `<div class="detalhes-loja">${det.join("")}</div>` : "";
+    $("itemCompat").innerHTML = item.compat ? `<div class="compat-loja"><h3 class="titulo-etapa">Serve em</h3><p>${esc(item.compat)}</p></div>` : "";
+    if (D.modelo === "catalogo") document.body.classList.add("vitrine-loja");
+    desenharEscolhas();
 
     ingr = item.opcoes ? ingredientes(item) : [];
     combLista = item.opcoes ? listaCombina(item) : [];
