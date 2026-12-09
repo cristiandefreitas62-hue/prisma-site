@@ -6,12 +6,12 @@
 <title>Sua sacola</title>
 <meta name="theme-color" content="#000000">
 <meta property="og:image" content="banner.jpg">
-<link rel="icon" href="icone.png?v=p14">
+<link rel="icon" href="icone.png?v=p17">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="variables.css?v=p14">
-<link rel="stylesheet" href="style.css?v=p14">
-<link rel="stylesheet" href="elegante.css?v=p14">
+<link rel="stylesheet" href="variables.css?v=p17">
+<link rel="stylesheet" href="style.css?v=p17">
+<link rel="stylesheet" href="elegante.css?v=p17">
 </head>
 <body style="padding-bottom:20px">
 
@@ -44,6 +44,8 @@
 
       <label for="nome" id="rotuloNome">Seu nome</label>
       <input class="campo" id="nome" maxlength="80" autocomplete="name">
+      <!-- campo armadilha contra robôs: pessoas não veem nem preenchem -->
+      <div class="armadilha" aria-hidden="true"><label for="site">Não preencha</label><input id="site" name="site" tabindex="-1" autocomplete="off"></div>
       <div id="blocoTelefone">
         <label for="telefone">Seu WhatsApp</label>
         <input class="campo" id="telefone" type="tel" maxlength="20" placeholder="(16) 99999-9999" autocomplete="tel">
@@ -111,9 +113,9 @@
 
 <footer id="rodape"></footer>
 
-<script src="config.js?v=p14"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="comum.js?v=p14"></script>
-<script src="cart.js?v=p14"></script>
+<script src="config.js?v=p17"></script>
+<script src="supabase.js?v=2.120.0"></script>
+<script src="comum.js?v=p17"></script>
+<script src="cart.js?v=p17"></script>
 </body>
 </html>

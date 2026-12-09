@@ -9,7 +9,7 @@ let sacola = ler("sacola", []);
 /* ---------- Pedido pela mesa (QR Code: ?mesa=5&t=codigo) ---------- */
 const MESA = (() => {
   const p = new URLSearchParams(location.search);
-  const n = parseInt(p.get("mesa"), 10), t = (p.get("t") || "").trim();
+  const n = parseInt(p.get("mesa"), 10), t = (p.get("t") || "").trim().replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
   if (n > 0 && t) {
     const m = { n: String(n), t, ate: Date.now() + 6 * 3600000 };   // vale por 6 horas
     guardar("mesa", m);
@@ -91,7 +91,7 @@ async function vigiarLoja(aoMudar) {
   setInterval(async () => {
     if (!D) return;
     if (banco) {
-      const { data } = await banco.from("config").select("*").eq("id", 1).maybeSingle();
+      const { data } = await banco.from("config").select("aberta,horarios,entrega_gratis_ate,entrega_gratis_todo_dia").eq("id", 1).maybeSingle();
       if (data) { D.cfg.aberta = data.aberta; D.cfg.horarios = data.horarios; D.cfg.entrega_gratis_ate = data.entrega_gratis_ate; D.cfg.entrega_gratis_todo_dia = !!data.entrega_gratis_todo_dia; }
     }
     const agora = lojaAbertaAgora();
@@ -292,7 +292,7 @@ if ($("paginaCarrinho")) {
 
     const entrega = tipo === "entrega";
     const pedido = {
-      cliente_nome: v("nome"), telefone: MESA ? "" : v("telefone"), tipo,
+      cliente_nome: v("nome"), telefone: MESA ? "" : v("telefone"), tipo, site: ($("site") ? $("site").value : ""),
       mesa: MESA ? MESA.n : null, mesa_token: MESA ? MESA.t : null,
       endereco: entrega ? v("rua") + ", " + v("numero") : null,
       bairro_id: null,
@@ -343,13 +343,7 @@ if ($("paginaCarrinho")) {
     const { pedido_id, pedido_numero, pedido_total } = data[0];
     if (MESA) { MESA.pediu = true; guardar("mesa", MESA); }   // para sair da mesa quando a conta for fechada
 
-    if (D.cfg.ntfy_topico) {   // aviso no celular da loja (app ntfy)
-      fetch("https://ntfy.sh/" + encodeURIComponent(D.cfg.ntfy_topico), {
-        method: "POST",
-        headers: { Title: "Novo pedido #" + pedido_numero, Tags: "shopping_bags" },
-        body: `${pedido.cliente_nome} - ${dinheiro(pedido_total)} - ${entrega ? "Entrega" : "Retirada"}`
-      }).catch(() => {});
-    }
+    // o aviso no celular da loja (app ntfy) agora é enviado pelo próprio banco, sem expor o código
 
     // guarda a mensagem do pedido neste celular, para o botão "Enviar também no WhatsApp"
     guardar("msg_" + pedido_id, montarMensagem(Object.assign({}, pedido, extra), Object.assign({}, c, { total: Number(pedido_total) }), pedido_numero));

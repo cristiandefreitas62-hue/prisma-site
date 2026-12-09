@@ -1,6 +1,8 @@
 /* Página "Meu pedido": mostra em que etapa o pedido está */
 const caixa = document.getElementById("conteudo");
-const id = new URLSearchParams(location.search).get("id");
+// só aceita um código de pedido válido no link
+const idLink = new URLSearchParams(location.search).get("id") || "";
+const id = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(idLink) ? idLink : null;
 let ultimoHtml = "";
 
 function listaMeusPedidos() {
@@ -28,7 +30,7 @@ async function mostrarPedido() {
   const etapas = ["novo", "andamento", "finalizado"];
   const nomes = { novo: "Pedido recebido", andamento: "Em andamento", finalizado: p.tipo === "entrega" ? "Pronto! Saiu para entrega" : p.tipo === "mesa" ? "Pronto!" : "Pronto para retirar" };
   const pos = p.status === "finalizado" ? etapas.length : etapas.indexOf(p.status);
-  const cfgRes = await banco.from("config").select("*").eq("id", 1).maybeSingle();
+  const cfgRes = await banco.from("config").select(CFG_PUBLICO).eq("id", 1).maybeSingle();
   const cfgLoja = cfgRes.data || {};
   const msg = `Olá! Sobre o meu pedido #${p.numero} na ${cfgLoja.nome || "loja"}...`;
   const whats = cfgLoja.whatsapp || "";

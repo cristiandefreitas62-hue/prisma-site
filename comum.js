@@ -5,6 +5,14 @@ function dinheiro(v) {
   return "R$ " + Number(v || 0).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 }
 
+// informações da loja que o catálogo pode ver (o resto fica só no painel)
+const CFG_PUBLICO = "loja_id,id,nome,whatsapp,whatsapp2,chave_pix,pix_tipo,pix_nome,pix_cidade,frase,endereco,horario,horarios,instagram,desconto_pix,aberta,taxa_modo,taxa_unica,entrega_gratis_ate,entrega_gratis_todo_dia";
+
+// endereço de internet seguro (só http/https); qualquer outra coisa vira "#"
+function urlSegura(u) {
+  try { const x = new URL(String(u || ""), location.href); return /^https?:$/.test(x.protocol) ? x.href : "#"; } catch (e) { return "#"; }
+}
+
 function esc(t) {
   return String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
@@ -64,7 +72,7 @@ function ler(chave, padrao) { try { const v = localStorage.getItem(chaveLocal(ch
 const PAGINA_CLIENTE = !/\/(admin|prisma)(\.html)?\/?$/.test(location.pathname);
 function telaSemLoja(titulo, texto) {
   document.body.className = "";
-  document.body.innerHTML = `<div class="sem-loja"><img src="logo.svg?v=p14" alt="Prisma"><h1>${esc(titulo)}</h1><p>${esc(texto)}</p><a class="btn-sem-loja" href="admin.html">🔐 Entrar no painel</a></div>`;
+  document.body.innerHTML = `<div class="sem-loja"><img src="logo.svg?v=p17" alt="Prisma"><h1>${esc(titulo)}</h1><p>${esc(texto)}</p><a class="btn-sem-loja" href="admin.html">🔐 Entrar no painel</a></div>`;
 }
 if (PAGINA_CLIENTE && (!LOJA || !configOk)) {
   document.addEventListener("DOMContentLoaded", () => telaSemLoja(
@@ -78,7 +86,7 @@ function iconeCategoria(nome) { return ""; }
 async function carregarDados() {
   if (!banco || !LOJA) throw new Error("SEM_LOJA");
   const [cfg, cats, prods, adds, combos, bairros] = await Promise.all([
-    banco.from("config").select("*").eq("id", 1).maybeSingle(),
+    banco.from("config").select(CFG_PUBLICO).eq("id", 1).maybeSingle(),
     banco.from("categorias").select("*").order("ordem").order("nome"),
     banco.from("produtos").select("*").eq("ativo", true).order("ordem").order("nome"),
     banco.from("adicionais").select("*").eq("ativo", true).order("ordem").order("nome"),
@@ -116,7 +124,7 @@ async function carregarDados() {
     return {
       tipo: "produto", id: p.id, nome: p.nome, desc: p.descricao, categoria: p.categoria,
       preco: Number(oferta ? p.preco_oferta : p.preco), precoAntigo: oferta ? Number(p.preco) : null,
-      opcoes: p.tem_opcoes, foto: p.foto_url || null, maisVendido: !!p.mais_vendido, combina: !!p.combina,
+      opcoes: p.tem_opcoes, foto: p.foto_url ? urlSegura(p.foto_url) : null, maisVendido: !!p.mais_vendido, combina: !!p.combina,
       esgotado: p.em_falta || (p.estoque !== null && p.estoque <= 0)
     };
   });
@@ -133,7 +141,7 @@ async function carregarDados() {
   return {
     online: true,
     cfg: {
-      nome: c.nome || "", whatsapp: c.whatsapp || "", whatsapp2: c.whatsapp2 || "", ntfy_topico: c.ntfy_topico || "",
+      nome: c.nome || "", whatsapp: c.whatsapp || "", whatsapp2: c.whatsapp2 || "",
       chave_pix: c.chave_pix || "", pix_tipo: c.pix_tipo || "telefone", pix_nome: c.pix_nome || "", pix_cidade: c.pix_cidade || "",
       frase: c.frase || "", endereco: c.endereco || "", horario: c.horario || "", horarios: c.horarios || null, instagram: c.instagram || "",
       desconto_pix: Number(c.desconto_pix || 0), aberta: c.aberta !== false,

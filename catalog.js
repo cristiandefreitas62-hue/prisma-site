@@ -58,7 +58,7 @@ if ($("cardapio")) {
         const k = chaveItem(i.tipo, i.id);
         const q = sacola.filter(l => l.tipo === i.tipo && l.id === i.id).reduce((s, l) => s + l.qtd, 0);
         html += `<div class="item ${i.esgotado ? "esgotado" : ""}" data-ver="${esc(k)}">
-          ${i.foto ? `<img class="item-foto" src="${esc(i.foto)}" alt="" loading="lazy">` : ""}
+          ${i.foto ? `<img class="item-foto" src="${esc(urlSegura(i.foto))}" alt="" loading="lazy">` : ""}
           <div class="item-info">
             ${i.maisVendido ? `<span class="selo-top">Mais vendido</span>` : ""}
             <h3>${esc(i.nome)}${i.precoAntigo ? `<span class="selo-oferta">OFERTA</span>` : ""}${q ? `<span class="qtd-badge">${q}</span>` : ""}</h3>
@@ -194,7 +194,7 @@ if ($("paginaProduto")) {
       const k = chaveItem(i.tipo, i.id), q = comb[k] || 0;
       return `<div class="add-linha ${q ? "com" : ""}">
         <div style="display:flex;gap:10px;align-items:center;min-width:0">
-          ${i.foto ? `<img class="combina-foto" src="${esc(i.foto)}" alt="">` : ""}
+          ${i.foto ? `<img class="combina-foto" src="${esc(urlSegura(i.foto))}" alt="">` : ""}
           <div><strong>${esc(i.nome)}</strong><br><span class="add-preco">+ ${dinheiro(i.preco)}</span></div>
         </div>
         <div class="add-ctrl">
@@ -295,7 +295,7 @@ if ($("paginaProduto")) {
     $("itemNome").textContent = item.nome;
     $("itemDesc").textContent = item.desc || "";
     $("itemFoto").classList.toggle("escondido", !item.foto);
-    if (item.foto) { $("itemFoto").src = item.foto; $("itemFoto").alt = item.nome; }
+    if (item.foto) { $("itemFoto").src = urlSegura(item.foto); $("itemFoto").alt = item.nome; }
     $("itemSelos").innerHTML = (item.maisVendido ? `<span class="selo-top">Mais vendido</span>` : "") + (item.precoAntigo ? `<span class="selo-oferta" style="margin-left:0">OFERTA</span>` : "");
     $("itemPreco").innerHTML = (item.precoAntigo ? `<span class="preco-antigo">${dinheiro(item.precoAntigo)}</span>` : "") + dinheiro(item.preco);
 

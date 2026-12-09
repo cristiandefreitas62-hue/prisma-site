@@ -6,19 +6,19 @@
 <meta name="robots" content="noindex">
 <title>Painel da loja | Prisma</title>
 <meta name="theme-color" content="#000000">
-<link rel="icon" href="icone.png?v=p14">
+<link rel="icon" href="icone.png?v=p17">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="variables.css?v=p14">
-<link rel="stylesheet" href="style.css?v=p14">
-<link rel="stylesheet" href="admin.css?v=p14">
-<link rel="stylesheet" href="elegante.css?v=p14">
+<link rel="stylesheet" href="variables.css?v=p17">
+<link rel="stylesheet" href="style.css?v=p17">
+<link rel="stylesheet" href="admin.css?v=p17">
+<link rel="stylesheet" href="elegante.css?v=p17">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icone-192.png">
 </head>
 <body>
 <header class="topo" style="padding:14px 18px">
   <div class="topo-inner">
-    <img src="logo.svg?v=p14" alt="" class="logo-prisma" style="width:52px;height:52px">
+    <img src="logo.svg?v=p17" alt="" class="logo-prisma" style="width:52px;height:52px">
     <div style="flex:1;min-width:0">
       <div class="marca" style="font-size:30px" id="nomeLojaPainel">PAINEL DA LOJA</div>
       <div class="frase">Painel Prisma</div>
@@ -32,18 +32,21 @@
   <div class="cartao">
     <h2 style="color:var(--amarelo-texto,var(--amarelo))">Entrar</h2>
     <p class="dica" style="margin-bottom:6px">Painel da loja e painel da administradora: é o mesmo login.</p>
+    <form id="formLogin" action="#" method="post" autocomplete="on">
     <label for="email">E-mail</label>
-    <input class="campo" id="email" type="email" autocomplete="username">
+    <input class="campo" id="email" name="email" type="email" autocomplete="username">
     <label for="senha">Senha</label>
-    <input class="campo" id="senha" type="password" autocomplete="current-password">
+    <input class="campo" id="senha" name="password" type="password" autocomplete="current-password">
     <div id="campoConfirma" class="escondido">
       <label for="senha2">Repita a senha</label>
       <input class="campo" id="senha2" type="password" autocomplete="new-password">
     </div>
     <p class="erro" id="erroLogin"></p>
     <p class="dica escondido" id="okLogin" style="color:#8fe3a9;font-weight:700"></p>
-    <button class="btn-principal" id="entrar">Entrar</button>
-    <button class="btn-principal escondido" id="criarSenha">Criar minha senha</button>
+    <label class="check" style="margin-top:10px;font-weight:400"><input type="checkbox" id="lembrar" checked> Continuar conectada neste aparelho</label>
+    <button class="btn-principal" id="entrar" type="submit">Entrar</button>
+    <button class="btn-principal escondido" id="criarSenha" type="button">Criar minha senha</button>
+    </form>
     <div class="links-login">
       <button type="button" class="btn-link" id="modoPrimeiro">Primeiro acesso? Criar senha</button>
       <button type="button" class="btn-link" id="modoEsqueci">Esqueci a senha</button>
@@ -462,14 +465,24 @@
 
       <div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="btn-principal curto" id="cfSalvar">Salvar dados</button></div>
     </div>
+    <div class="bloco">
+      <h3 class="titulo-serif">Trocar minha senha</h3>
+      <p class="dica" style="margin-top:4px">A senha nova vale para entrar no painel a partir de agora.</p>
+      <div class="linha-form">
+        <input class="campo" type="password" id="tsSenha" placeholder="Senha nova (mín. 8)" maxlength="72" autocomplete="new-password">
+        <input class="campo" type="password" id="tsSenha2" placeholder="Repita a senha nova" maxlength="72" autocomplete="new-password">
+        <button class="btn-principal curto" id="tsSalvar">Trocar senha</button>
+      </div>
+      <p class="erro" id="tsErro"></p>
+    </div>
   </section>
 </div>
 
 <div class="toast escondido" id="toast"></div>
 
-<script src="config.js?v=p14"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="comum.js?v=p14"></script>
-<script src="admin.js?v=p14"></script>
+<script src="config.js?v=p17"></script>
+<script src="supabase.js?v=2.120.0"></script>
+<script src="comum.js?v=p17"></script>
+<script src="admin.js?v=p17"></script>
 </body>
 </html>

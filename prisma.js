@@ -12,6 +12,9 @@ function aviso(msg, ruim) {
 }
 const num = v => { const n = parseFloat(String(v ?? "").replace(/\s/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".")); return isNaN(n) ? NaN : n; };
 const emailsDe = id => membros.filter(x => x.loja_id === id).map(x => x.email);
+let criouSenha = {}, acessosOk = false;
+// e-mail do painel com o aviso "já criou a senha" ou "ainda não"
+const emailComStatus = e => esc(e) + (acessosOk ? (criouSenha[e] ? ` <span class="selo ok" title="Já criou a senha">✓ senha criada</span>` : ` <span class="selo teste" title="Ainda não fez o primeiro acesso">aguardando 1º acesso</span>`) : "");
 const res = id => resumo[id] || { pedidos_hoje: 0, pedidos_mes: 0, vendas_mes: 0, ultimo_pedido: null };
 
 /* ---------- entrar (o login é um só: admin.html) ---------- */
@@ -30,6 +33,10 @@ async function iniciar() {
 $("sair").onclick = async () => { await banco.auth.signOut(); location.href = "admin.html"; };
 
 /* ---------- menu lateral ---------- */
+document.addEventListener("click", e => {   // botões que levam para outra parte do painel
+  const b = e.target.closest("[data-ir]");
+  if (b) { e.preventDefault(); irPara(b.dataset.ir); }
+});
 function irPara(sec) {
   document.querySelectorAll(".item-menu[data-sec]").forEach(b => b.classList.toggle("ativa", b.dataset.sec === sec));
   document.querySelectorAll(".secp").forEach(s => s.classList.toggle("escondido", s.id !== "sec-" + sec));
@@ -49,7 +56,7 @@ async function carregar() {
     const s = await banco.rpc("aplicar_suspensoes");
     if (s.data > 0) aviso(`⛔ ${s.data} loja${s.data > 1 ? "s" : ""} suspensa${s.data > 1 ? "s" : ""} por atraso na mensalidade`);
   }
-  const [l, m, r, pg, fc, aj, pr, rc] = await Promise.all([
+  const [l, m, r, pg, fc, aj, pr, rc, ac] = await Promise.all([
     banco.from("lojas").select("*").order("nome"),
     banco.from("membros").select("*"),
     banco.rpc("resumo_lojas"),
@@ -57,8 +64,11 @@ async function carregar() {
     banco.from("fichas").select("*"),
     banco.from("prisma_ajustes").select("*").eq("id", 1).maybeSingle(),
     banco.from("prospects").select("*").order("criado_em", { ascending: false }),
-    banco.from("recados").select("*").order("criado_em", { ascending: false })
+    banco.from("recados").select("*").order("criado_em", { ascending: false }),
+    banco.rpc("acessos_criados")
   ]);
+  criouSenha = {}; (ac.data || []).forEach(a => criouSenha[a.email] = a.criou);
+  acessosOk = !ac.error;
   pagas = pg.data || [];
   fichas = {}; (fc.data || []).forEach(f => fichas[f.loja_id] = f);
   ajustes = aj.data || {}; prospects = pr.data || []; recados = rc.data || [];
@@ -132,7 +142,7 @@ function desenharGeral() {
       <div class="barra-bg"><i style="width:${Math.min(100, Math.max(3, atual / meta * 100))}%"></i></div><div class="dc" style="font-size:12px;margin-top:3px">${atual >= meta ? "🎉 Meta batida!" : "faltam " + fmt(meta - atual)}</div></div>`;
   $("painelMetas").innerHTML = (metaL || metaR)
     ? (metaL ? barraMeta("Lojas pagando", pagantes.length, metaL, n => n) : "") + (metaR ? barraMeta("Recebimento por mês", receita, metaR, dinheiro) : "")
-    : `<p class="vazio-p">Nenhuma meta ainda. <button class="btn-link" onclick="irPara('ajustes')">Definir metas</button></p>`;
+    : `<p class="vazio-p">Nenhuma meta ainda. <button class="btn-link" data-ir="ajustes">Definir metas</button></p>`;
 
   // testes grátis
   const hojeS = isoHoje();
@@ -148,7 +158,7 @@ function desenharGeral() {
   $("nRetornar").textContent = ret.length; $("nRetornar").classList.toggle("escondido", !ret.length); $("nRetornar").classList.add("alerta-n");
   $("painelRetornar").classList.toggle("escondido", !ret.length);
   $("listaRetornar").innerHTML = ret.map(p => `<div class="lin"><div><div class="nm">${esc(p.nome)}</div><div class="dc">${esc(p.situacao)} · ${p.proximo_contato < hojeS ? "era para " + dataBR(p.proximo_contato) : "hoje"}</div></div>
-      <button class="bt-receber" onclick="irPara('prospects')">Ver</button></div>`).join("");
+      <button class="bt-receber" data-ir="prospects">Ver</button></div>`).join("");
 
   const top = lojas.filter(x => res(x.id).pedidos_mes > 0).sort((a, b) => res(b.id).vendas_mes - res(a.id).vendas_mes).slice(0, 6);
   const max = top.length ? Number(res(top[0].id).vendas_mes) || 1 : 1;
@@ -162,14 +172,14 @@ function desenharGeral() {
 function desenharLojas() {
   const f = slug($("buscaLoja").value).replace(/-/g, " ").trim();
   const lista = lojas.filter(x => !f || slug(x.nome + " " + x.slug).replace(/-/g, " ").includes(f));
-  if (!lojas.length) { $("listaLojas").innerHTML = `<div class="painel-p vazio-p">Nenhuma loja ainda.<br><br><button class="btn-principal curto" onclick="irPara('nova')">➕ Criar a primeira loja</button></div>`; return; }
+  if (!lojas.length) { $("listaLojas").innerHTML = `<div class="painel-p vazio-p">Nenhuma loja ainda.<br><br><button class="btn-principal curto" data-ir="nova">➕ Criar a primeira loja</button></div>`; return; }
   $("listaLojas").innerHTML = lista.map(x => {
     const r = res(x.id), cat = base + x.slug, pai = base + "admin?loja=" + x.slug;
     const ult = r.ultimo_pedido ? new Date(r.ultimo_pedido).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—";
     return `<div class="loja-card ${x.ativa ? "" : "desl"}" data-id="${x.id}">
       <div>
         <h3>${esc(x.nome)} ${x.suspensa ? `<span class="selo susp">⛔ SUSPENSA</span>` : `<span class="selo ${x.ativa ? "ok" : "off"}">${x.ativa ? "NO AR" : "FORA DO AR"}</span>`}${x.teste_ate && x.teste_ate >= isoHoje() ? ` <span class="selo teste">TESTE ATÉ ${dataBR(x.teste_ate)}</span>` : ""} <span class="selo plano">${esc(x.plano)}</span> <span class="selo plano">${x.modelo === "catalogo" ? "Catálogo" : "Pedidos"}</span></h3>
-        <div class="inf">${Number(x.mensalidade) > 0 ? dinheiro(x.mensalidade) + " por mês · vence dia " + x.vencimento_dia : "Sem mensalidade"} · Painel: ${emailsDe(x.id).map(esc).join(", ") || "ninguém ainda"}</div>
+        <div class="inf">${Number(x.mensalidade) > 0 ? dinheiro(x.mensalidade) + " por mês · vence dia " + x.vencimento_dia : "Sem mensalidade"} · Painel: ${emailsDe(x.id).map(emailComStatus).join(", ") || "ninguém ainda"}</div>
         ${fichas[x.id] && (fichas[x.id].dono || fichas[x.id].telefone) ? `<div class="inf">👤 ${esc(fichas[x.id].dono || "")}${fichas[x.id].telefone ? " · " + esc(telVisivel(fichas[x.id].telefone)) : ""}</div>` : ""}
         <div class="inf"><a href="${esc(cat)}" target="_blank" style="color:var(--amarelo-texto)">${esc(cat)}</a></div>
         <div class="nums">
@@ -182,12 +192,14 @@ function desenharLojas() {
       </div>
       <div class="bts">
         <button class="mini sal" data-acao="ficha">📇 Ficha e anotações</button>
+        ${emailsDe(x.id).length ? `<button class="mini sal" data-acao="senha">🔑 Senha e usuários</button>` : ""}
+        ${emailsDe(x.id).length ? `<button class="mini sal" data-acao="convite">📨 Enviar convite de acesso</button>` : ""}
         ${Number(x.mensalidade) > 0 ? `<button class="mini sal" data-acao="cobrar">💬 Cobrar mensalidade</button>` : ""}
         <a class="mini sal" href="${esc(pai)}">🔐 Abrir painel da loja</a>
         <button class="mini sal" data-copiar="${esc(cat)}">📋 Copiar link</button>
         <button class="mini sal" data-acao="editar">✏️ Editar</button>
         <button class="mini ${x.suspensa ? "sal" : "del"}" data-acao="suspender">${x.suspensa ? "✅ Reativar" : "⛔ Suspender"}</button>
-        <button class="mini del" data-acao="apagar">Apagar</button>
+        <button class="mini del" data-acao="apagar">🗑 Excluir loja</button>
       </div></div>`;
   }).join("") || `<p class="vazio-p">Nenhuma loja encontrada.</p>`;
 }
@@ -199,15 +211,19 @@ $("listaLojas").addEventListener("click", async e => {
   const b = e.target.closest("button[data-acao]"); if (!b) return;
   const x = lojas.find(l => l.id === b.closest("[data-id]").dataset.id);
   if (b.dataset.acao === "ficha") return abrirFicha(x.id);
+  if (b.dataset.acao === "convite") return enviarConvite(x);
+  if (b.dataset.acao === "senha") return abrirSenha(x);
   if (b.dataset.acao === "cobrar") return cobrar(x);
   if (b.dataset.acao === "suspender") return suspender(x);
   if (b.dataset.acao === "editar") return editarLoja(x);
   if (b.dataset.acao === "apagar") {
-    const conf = prompt(`Isso apaga a loja ${x.nome} com TODOS os produtos e pedidos, sem volta.\nPara confirmar, digite: ${x.slug}`);
+    const conf = prompt(`Isso apaga a loja ${x.nome} com TODOS os produtos, pedidos, fotos e os usuários do painel dela, sem volta.\nPara confirmar, digite: ${x.slug}`);
     if (conf !== x.slug) return;
+    const emails = emailsDe(x.id);
     const r = await banco.from("lojas").delete().eq("id", x.id);
     if (r.error) return aviso("Não deu para apagar.", true);
-    aviso("Loja apagada"); if (editando === x.id) limpar(); carregar();
+    await limparAcessos(emails, x.id);
+    aviso("Loja e usuários apagados"); if (editando === x.id) limpar(); carregar();
   }
 });
 
@@ -266,7 +282,7 @@ $("lSalvar").onclick = async () => {
     }
     const antes = emailsDe(id);
     const tirar = antes.filter(e => !emails.includes(e)), por = emails.filter(e => !antes.includes(e));
-    if (tirar.length) { const r = await banco.from("membros").delete().eq("loja_id", id).in("email", tirar); if (r.error) throw r.error; }
+    if (tirar.length) { const r = await banco.from("membros").delete().eq("loja_id", id).in("email", tirar); if (r.error) throw r.error; await limparAcessos(tirar); }
     if (por.length) { const r = await banco.from("membros").insert(por.map(e => ({ loja_id: id, email: e }))); if (r.error) throw r.error; }
     // dono e WhatsApp vão para a ficha
     const dono = $("lDono").value.trim(), tel = soNumeros($("lTel").value);
@@ -275,7 +291,7 @@ $("lSalvar").onclick = async () => {
       const r = await banco.from("fichas").upsert(f);
       if (r.error) throw r.error;
     }
-    aviso(editando ? "Loja salva!" : `Loja ${nome} criada! ✦`);
+    aviso(editando ? "Loja salva!" : `Loja ${nome} criada! ✦ Agora toque em "📨 Enviar convite de acesso".`);
     limpar(); await carregar(); irPara("lojas");
   } catch (e) {
     console.error(e);
@@ -423,7 +439,7 @@ function recibo(x, comp) {
     .imp{background:#16a34a;color:#fff}.wpp{background:#25d366;color:#fff}
     @media print{.bts{display:none}body{background:#fff;padding:0}.r{border:0}}
   </style></head><body>
-    <div class="bts"><button class="imp" onclick="print()">🖨️ Imprimir / salvar PDF</button>${f.telefone ? `<a class="wpp" target="_blank" href="${esc(linkWhats(txtWhats, f.telefone))}">💬 Enviar no WhatsApp</a>` : ""}</div>
+    <div class="bts"><button class="imp">🖨️ Imprimir / salvar PDF</button>${f.telefone ? `<a class="wpp" target="_blank" href="${esc(linkWhats(txtWhats, f.telefone))}">💬 Enviar no WhatsApp</a>` : ""}</div>
     <div class="r">
       <div class="top"><div><h1>RECIBO</h1><div style="color:#666">nº ${esc(num)}</div></div><img src="${esc(base)}icone.png" alt=""><div class="val">${dinheiro(valor)}</div></div>
       <p style="margin-top:30px">Recebi de <strong>${esc(quem)}</strong>${f.documento ? `, CPF/CNPJ ${esc(f.documento)},` : ""} a quantia de <strong>${dinheiro(valor)}</strong> (${esc(porExtenso(valor))}), referente à <strong>mensalidade do sistema Prisma</strong> — catálogo digital e painel de pedidos — competência <strong>${esc(nomeMes(comp))}</strong>, plano ${esc(x.plano)}.</p>
@@ -432,6 +448,109 @@ function recibo(x, comp) {
       <div class="ass"><div>${esc(P().NOME || "Prisma")}<br><small>Prisma — sistemas de pedidos</small></div></div>
     </div></body></html>`);
   w.document.close();
+  const bImp = w.document.querySelector(".imp");
+  if (bImp) bImp.addEventListener("click", () => w.print());
+}
+
+// ---------- Criar senha do painel (direto daqui, vai sozinho para o Supabase) ----------
+// Quem cria a senha de verdade é a função "criar-acesso" dentro do Supabase,
+// que guarda a chave secreta lá dentro. O site só manda o e-mail e a senha nova.
+let lojaSenha = null;
+function gerarSenha() {
+  const letras = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  return Array.from(crypto.getRandomValues(new Uint32Array(10)), n => letras[n % letras.length]).join("");
+}
+function abrirSenha(x) {
+  lojaSenha = x;
+  $("jsLoja").textContent = x.nome;
+  $("jsEmail").innerHTML = emailsDe(x.id).map(e => `<option>${esc(e)}</option>`).join("");
+  $("jsSenha").value = gerarSenha();
+  $("jsErro").textContent = ""; $("jsPronto").classList.add("escondido"); $("jsCriar").disabled = false;
+  $("janelaSenha").classList.remove("escondido");
+}
+$("jsFechar").onclick = () => $("janelaSenha").classList.add("escondido");
+$("janelaSenha").addEventListener("click", e => { if (e.target.id === "janelaSenha") $("janelaSenha").classList.add("escondido"); });
+$("jsGerar").onclick = () => { $("jsSenha").value = gerarSenha(); $("jsPronto").classList.add("escondido"); };
+const ERROS_SENHA = {
+  SEM_LOGIN: "Sua sessão acabou. Saia e entre de novo.",
+  SO_PRISMA: "Só a conta da Prisma pode criar senhas.",
+  EMAIL_INVALIDO: "Esse e-mail não parece certo.",
+  SENHA_CURTA: "A senha precisa ter pelo menos 8 letras ou números.",
+  EMAIL_NAO_LIBERADO: "Esse e-mail não está em nenhuma loja. Salve a loja com ele primeiro.",
+};
+function textoAcesso() {
+  return `Olá! 😊 Seu acesso ao painel da *${lojaSenha.nome}* na Prisma está pronto.\n\n` +
+    `Entre em: ${base}admin?loja=${lojaSenha.slug}\nE-mail: ${$("jsEmail").value}\nSenha: ${$("jsSenha").value}\n\n` +
+    `Depois de entrar, você pode trocar a senha em *Configurações → Trocar minha senha*.`;
+}
+$("jsCriar").onclick = async () => {
+  const email = $("jsEmail").value, senha = $("jsSenha").value.trim();
+  $("jsErro").textContent = "";
+  if (senha.length < 8) return $("jsErro").textContent = ERROS_SENHA.SENHA_CURTA;
+  $("jsCriar").disabled = true;
+  try {
+    const { data, error } = await banco.functions.invoke("criar-acesso", { body: { email, senha } });
+    let cod = data && data.erro;
+    if (error) {
+      try { cod = (await error.context.json()).erro; } catch (e) {}
+      if (!cod) cod = "SEM_FUNCAO";
+    }
+    if (cod) {
+      $("jsErro").textContent = ERROS_SENHA[cod] || (cod === "SEM_FUNCAO"
+        ? "O criador de senhas ainda não foi ativado no Supabase (função \"criar-acesso\")."
+        : "Não deu para criar a senha agora. Tente de novo.");
+      return;
+    }
+    criouSenha[email] = true;
+    $("jsPronto").classList.remove("escondido");
+    desenharLojas();
+  } finally { $("jsCriar").disabled = false; }
+};
+// excluir usuário: sai da loja e, se não estiver em outra, é apagado do Supabase
+$("jsExcluir").onclick = async () => {
+  const email = $("jsEmail").value; if (!email) return;
+  if (!confirm(`Excluir ${email} da ${lojaSenha.nome}?\nEle não vai mais conseguir entrar no painel desta loja.`)) return;
+  $("jsExcluir").disabled = true;
+  try {
+    const { data, error } = await banco.functions.invoke("criar-acesso", { body: { acao: "excluir", email, loja_id: lojaSenha.id } });
+    if (error || !data || !data.ok) {
+      // sem a função no Supabase: pelo menos tira o e-mail da loja
+      const r = await banco.from("membros").delete().eq("loja_id", lojaSenha.id).eq("email", email);
+      if (r.error) return aviso("Não deu para excluir.", true);
+      aviso("E-mail tirado da loja. (Para apagar também do Supabase, ative a função criar-acesso.)");
+    } else {
+      aviso(data.usuario === "continua_em_outra_loja" ? "Tirado desta loja (ele continua em outra loja)." : "Usuário excluído ✅");
+    }
+    $("janelaSenha").classList.add("escondido");
+    carregar();
+  } finally { $("jsExcluir").disabled = false; }
+};
+// apaga do Supabase os usuários que ficaram sem loja (e as fotos de loja apagada)
+async function limparAcessos(emails, lojaId) {
+  if (!emails.length && !lojaId) return;
+  try { await banco.functions.invoke("criar-acesso", { body: { acao: "limpar", emails, loja_id: lojaId || null } }); } catch (e) {}
+}
+$("jsWhats").onclick = () => {
+  const tel = (fichas[lojaSenha.id] || {}).telefone;
+  if (tel) return window.open(linkWhats(textoAcesso(), tel), "_blank");
+  navigator.clipboard.writeText(textoAcesso()).then(() => aviso("Mensagem copiada! Cole no WhatsApp da loja."), () => prompt("Copie:", textoAcesso()));
+};
+$("jsCopiar").onclick = () => navigator.clipboard.writeText(textoAcesso()).then(() => aviso("Copiado!"), () => prompt("Copie:", textoAcesso()));
+
+// convite pelo WhatsApp: a pessoa cria a própria senha (ninguém mais fica sabendo dela)
+function enviarConvite(x) {
+  const f = fichas[x.id] || {}, nome = (f.dono || "").split(" ")[0];
+  const emails = emailsDe(x.id);
+  const txt = `Olá${nome ? ", " + nome : ""}! 😊 O painel da *${x.nome}* na Prisma já está pronto.\n\n` +
+    `Para entrar pela primeira vez:\n` +
+    `1. Abra: ${base}admin\n` +
+    `2. Toque em *Primeiro acesso? Criar senha*\n` +
+    `3. Use ${emails.length > 1 ? "um destes e-mails" : "este e-mail"}: ${emails.join(", ")}\n` +
+    `4. Crie a sua senha e confirme pelo link que chega no e-mail (olhe também o spam).\n\n` +
+    `Depois é só entrar com o e-mail e a senha. Seu catálogo: ${base}${x.slug}`;
+  if (f.telefone) return window.open(linkWhats(txt, f.telefone), "_blank");
+  navigator.clipboard.writeText(txt).then(() => aviso("Convite copiado! Cole no WhatsApp da loja. (Dica: salve o WhatsApp do dono na ficha.)"),
+    () => prompt("Copie o convite:", txt));
 }
 
 async function suspender(x) {

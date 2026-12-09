@@ -76,6 +76,12 @@ let modoNovaSenha = /type=recovery/.test(location.hash);
 async function iniciar() {
   if (!banco) { $("semConfig").classList.remove("escondido"); return; }
   banco.auth.onAuthStateChange(ev => { if (ev === "PASSWORD_RECOVERY") { modoNovaSenha = true; mostrarNovaSenha(); } });
+  // "Continuar conectada" desmarcado: quando o navegador é fechado e aberto de novo, pede a senha outra vez
+  try {
+    if (localStorage.getItem("prisma_sair_ao_fechar") === "1" && !sessionStorage.getItem("prisma_sessao_aberta")) {
+      await banco.auth.signOut({ scope: "local" });
+    }
+  } catch (e) {}
   const { data } = await banco.auth.getSession();
   if (modoNovaSenha) { mostrarNovaSenha(); return; }
   if (data.session) entrarPainel(); else $("telaLogin").classList.remove("escondido");
@@ -91,14 +97,43 @@ $("entrar").onclick = async () => {
     okLogin("✅ Se esse e-mail tiver acesso, chegou um link para criar a nova senha. Olhe também a caixa de spam.");
     return;
   }
+  // limite de tentativas: depois de 5 erros, espera um pouco (o Supabase também limita no servidor)
+  const bloq = JSON.parse(localStorage.getItem("prisma_login_bloq") || '{"n":0,"ate":0}');
+  if (Date.now() < bloq.ate) {
+    const s = Math.ceil((bloq.ate - Date.now()) / 1000);
+    return $("erroLogin").textContent = `Muitas tentativas. Espere ${s > 60 ? Math.ceil(s / 60) + " minuto(s)" : s + " segundos"} e tente de novo.`;
+  }
+  const email = $("email").value.trim().toLowerCase(), senha = $("senha").value;
+  if (!/^[^@\s]{1,64}@[^@\s]{1,190}\.[^@\s]{2,}$/.test(email) || !senha || senha.length > 128) return $("erroLogin").textContent = "Confira o e-mail e a senha.";
   $("entrar").disabled = true;
-  const { error } = await banco.auth.signInWithPassword({ email: $("email").value.trim(), password: $("senha").value });
+  const { error } = await banco.auth.signInWithPassword({ email, password: senha });
   $("entrar").disabled = false;
-  if (error) { $("erroLogin").textContent = "E-mail ou senha incorretos."; return; }
+  if (error) {
+    bloq.n++;
+    if (bloq.n >= 5) { bloq.ate = Date.now() + Math.min(15, 2 ** (bloq.n - 5)) * 60000; }
+    localStorage.setItem("prisma_login_bloq", JSON.stringify(bloq));
+    $("erroLogin").textContent = /rate|too many/i.test(error.message) ? "Muitas tentativas. Espere alguns minutos." : "E-mail ou senha incorretos.";
+    return;
+  }
+  localStorage.removeItem("prisma_login_bloq");
+  try {
+    localStorage.setItem("prisma_ultimo_email", email);
+    localStorage.setItem("prisma_sair_ao_fechar", $("lembrar").checked ? "0" : "1");
+    sessionStorage.setItem("prisma_sessao_aberta", "1");
+  } catch (e) {}
   tocar(); // libera o som no navegador
   entrarPainel();
 };
-$("senha").addEventListener("keydown", e => { if (e.key === "Enter") ($("criarSenha").classList.contains("escondido") ? $("entrar") : $("criarSenha")).click(); });
+// o login fica num formulário: assim o navegador oferece "Salvar senha" e preenche sozinho da próxima vez
+$("formLogin").addEventListener("submit", e => e.preventDefault());
+$("formLogin").addEventListener("keydown", e => {
+  if (e.key !== "Enter" || e.target.tagName === "BUTTON") return;
+  e.preventDefault();
+  ($("criarSenha").classList.contains("escondido") ? $("entrar") : $("criarSenha")).click();
+});
+// lembra o último e-mail usado neste aparelho
+try { const ult = localStorage.getItem("prisma_ultimo_email"); if (ult && !$("email").value) $("email").value = ult; } catch (e) {}
+
 
 /* ---------- Primeiro acesso, esqueci a senha e nova senha ---------- */
 let modoLogin = "entrar";
@@ -246,6 +281,9 @@ function telBanco(v) {
 async function carregarConfig() {
   const { data } = await banco.from("config").select("*").eq("id", 1).maybeSingle();
   cfg = data || {};
+  // o código do aviso no celular fica numa área que só a loja vê
+  const pv = await banco.from("config_privada").select("ntfy_topico").maybeSingle();
+  if (!pv.error) cfg.ntfy_topico = pv.data ? pv.data.ntfy_topico || "" : "";
   $("chaveLoja").checked = cfg.aberta !== false;
   $("textoLoja").textContent = $("chaveLoja").checked ? "Loja aberta" : "Loja fechada";
   $("descPix").value = String(cfg.desconto_pix ?? 0).replace(".", ",");
@@ -282,6 +320,13 @@ $("cfHorarios").addEventListener("change", e => {
   if (e.target.dataset.c === "aberto") e.target.closest(".dia").classList.toggle("fechado", !e.target.checked);
 });
 
+// guarda o código do aviso no celular na área privada da loja
+// (se o banco ainda não foi atualizado, guarda do jeito antigo)
+async function salvarTopico(t) {
+  const r = await banco.from("config_privada").upsert({ loja_id: cfg.loja_id, ntfy_topico: t }, { onConflict: "loja_id" });
+  if (!r.error) { cfg.ntfy_topico = t; return {}; }
+  return { ntfy_topico: t };
+}
 async function salvarConfig(campos, msg) {
   const { error } = await banco.from("config").update(campos).eq("id", 1);
   if (deuErro(error)) return false;
@@ -311,7 +356,7 @@ $("cfSalvar").onclick = async () => {
     pix_nome: $("cfPixNome").value.trim(), pix_cidade: $("cfPixCidade").value.trim(),
     frase: $("cfFrase").value.trim(), endereco: $("cfEndereco").value.trim(),
     horarios, horario: $("cfHorario").value.trim(), instagram: insta ? "@" + insta : "",
-    ntfy_topico: $("cfNtfy").value.trim().replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64),
+    ...(await salvarTopico($("cfNtfy").value.trim().replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64))),
     ...("alerta_minutos" in cfg ? { alerta_minutos: Math.max(0, Math.min(600, parseInt($("cfAlerta").value, 10) || 0)) } : {})
   }, "Dados da loja salvos!");
   b.disabled = false;
@@ -1947,7 +1992,7 @@ $("listaContas").addEventListener("click", async e => {
 
   // aviso no celular (ntfy)
   $("cfNtfyGerar").onclick = () => {
-    const rnd = Array.from(crypto.getRandomValues(new Uint8Array(4)), b => b.toString(16).padStart(2, "0")).join("");
+    const rnd = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, "0")).join("");
     $("cfNtfy").value = "prisma-" + (LOJA || "loja") + "-" + rnd;
     aviso("Código criado. Agora toque em Salvar dados 👇");
   };
@@ -1969,8 +2014,12 @@ $("listaContas").addEventListener("click", async e => {
       .c{border:1px dashed #999;border-radius:8px;padding:6mm;text-align:center;page-break-inside:avoid}
       .c img{width:55mm;height:55mm}.c b{display:block;font-size:22px;margin-top:3mm}.c small{display:block;color:#555}
     </style></head><body><div class="g">${lista.map(m => `<div class="c"><small>${nome}</small><img src="${imagemQr(m.link)}"><b>Mesa ${m.n}</b><small>Aponte a câmera e faça seu pedido</small></div>`).join("")}</div>
-    <script>window.onload=function(){setTimeout(function(){window.print()},800)}<\/script></body></html>`);
+    </body></html>`);
     w.document.close();
+    let imprimiu = false;
+    const imprimir = () => { if (imprimiu) return; imprimiu = true; try { w.print(); } catch (e) {} };
+    w.addEventListener("load", () => setTimeout(imprimir, 800));
+    setTimeout(imprimir, 2500);   // garantia, se o "load" já tiver passado
   };
 })();
 
@@ -2160,3 +2209,17 @@ $("faixaRecados").addEventListener("click", e => {
   guardar("recados_fechados", ler("recados_fechados", []).concat(id).slice(-50));
   b.closest(".faixa-recado").remove();
 });
+
+/* ---------- Trocar minha senha (Configurações) ---------- */
+if ($("tsSalvar")) $("tsSalvar").onclick = async () => {
+  const s1 = $("tsSenha").value, s2 = $("tsSenha2").value;
+  $("tsErro").textContent = "";
+  if (s1.length < 8) return $("tsErro").textContent = "A senha precisa ter pelo menos 8 letras ou números.";
+  if (s1 !== s2) return $("tsErro").textContent = "As duas senhas estão diferentes.";
+  $("tsSalvar").disabled = true;
+  const { error } = await banco.auth.updateUser({ password: s1 });
+  $("tsSalvar").disabled = false;
+  if (error) return $("tsErro").textContent = /same|different/i.test(error.message) ? "A senha nova precisa ser diferente da atual." : "Não deu para trocar agora. Saia, entre de novo e tente outra vez.";
+  $("tsSenha").value = ""; $("tsSenha2").value = "";
+  aviso("Senha trocada ✅");
+};

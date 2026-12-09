@@ -149,3 +149,4 @@ body.inicio-d .status-loja::before{width:5px!important;height:5px!important;box-
 .col-titulo.novos,.col-titulo.novo{color:var(--neon)!important}
 .b-andamento{background:var(--creme)!important;color:#000!important}
 footer#rodape{border-top:1px solid var(--linha)!important}
+.armadilha{position:absolute!important;left:-9999px!important;width:1px;height:1px;overflow:hidden}

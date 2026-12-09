@@ -1,13 +1,23 @@
-# Proteções extras do site (lidas pela Cloudflare)
+# Proteções do site (lidas pela Cloudflare)
 /*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-GBJiDgr4I9pUGBOGZSV7+ClEs8xnatAQj82bRBh2HUA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://peaygaxmsabqfcvhbpuv.supabase.co https://api.qrserver.com; connect-src 'self' https://peaygaxmsabqfcvhbpuv.supabase.co wss://peaygaxmsabqfcvhbpuv.supabase.co https://ntfy.sh; frame-src 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'; upgrade-insecure-requests
   X-Frame-Options: DENY
-  Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
-  Strict-Transport-Security: max-age=31536000
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+  X-Permitted-Cross-Domain-Policies: none
+
+/admin
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
 
 /admin.html
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+
+/prisma
   X-Robots-Tag: noindex, nofollow
   Cache-Control: no-store
 
@@ -15,10 +25,5 @@
   X-Robots-Tag: noindex, nofollow
   Cache-Control: no-store
 
-/admin
+/*.sql
   X-Robots-Tag: noindex, nofollow
-  Cache-Control: no-store
-
-/prisma
-  X-Robots-Tag: noindex, nofollow
-  Cache-Control: no-store
