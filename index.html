@@ -13,18 +13,19 @@
 <meta property="og:description" content="Veja o catálogo e peça pelo celular, com entrega ou retirada.">
 <meta property="og:image" content="banner.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="icone.png">
+<link rel="icon" href="icone.png?v=p14">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="variables.css?v=p5">
-<link rel="stylesheet" href="style.css?v=p5">
+<link rel="stylesheet" href="variables.css?v=p14">
+<link rel="stylesheet" href="style.css?v=p14">
+<link rel="stylesheet" href="elegante.css?v=p14">
 </head>
-<body>
+<body class="inicio-d">
 
 <header class="topo">
-  <div class="topo-acoes"><a class="btn-meus" href="pedido.html">📋 Meus pedidos</a><a class="btn-painel" href="admin.html">🔐 Painel</a></div>
+  <div class="topo-acoes"><a class="btn-meus" href="pedido.html">Meus pedidos</a><a class="btn-painel" href="admin.html">Painel</a></div>
   <div class="topo-inner">
-    <img src="logo.svg" alt="" class="logo-prisma">
+    <img src="logo.svg?v=p14" alt="" class="logo-prisma">
     <div>
       <div class="marca" id="nomeLoja">&nbsp;</div>
       <div class="slogan" id="slogan"></div>
@@ -43,7 +44,7 @@
 <nav class="cats" id="categorias"></nav>
 
 <div class="busca">
-  <input type="search" id="busca" placeholder="🔎 Buscar produto">
+  <input type="search" id="busca" placeholder="Buscar produto">
 </div>
 
 <main id="cardapio"><p class="vazio">Carregando...</p></main>
@@ -52,13 +53,13 @@
 
 <!-- Barra da sacola: leva para carrinho.html -->
 <div class="barra-sacola escondido" id="barraSacola">
-  <a href="carrinho.html" id="abrirSacola"><span>🛍️ Ver sacola (<span id="qtdSacola">0</span>)</span><span id="totalBarra">R$ 0,00</span></a>
+  <a href="carrinho.html" id="abrirSacola"><span>Ver sacola (<span id="qtdSacola">0</span>)</span><span id="totalBarra">R$ 0,00</span></a>
 </div>
 
-<script src="config.js?v=p5"></script>
+<script src="config.js?v=p14"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="comum.js?v=p5"></script>
-<script src="cart.js?v=p5"></script>
-<script src="catalog.js?v=p5"></script>
+<script src="comum.js?v=p14"></script>
+<script src="cart.js?v=p14"></script>
+<script src="catalog.js?v=p14"></script>
 </body>
 </html>

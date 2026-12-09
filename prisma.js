@@ -1,7 +1,8 @@
-/* Prisma — painel da administradora: visão geral, lojas, nova loja e mensalidades */
+/* Prisma — painel da administradora: visão geral, lojas, mensalidades, financeiro, possíveis clientes, recados e ajustes */
 const $ = id => document.getElementById(id);
 let lojas = [], membros = [], resumo = {}, pagas = [], editando = null;
-const RESERVADOS = ["index", "produto", "carrinho", "pedido", "politica", "admin", "prisma"];
+let fichas = {}, ajustes = {}, prospects = [], recados = [], fichaAtual = null;
+const RESERVADOS = ["index", "produto", "carrinho", "pedido", "politica", "admin", "prisma", "readme", "manifest", "robots"];
 const base = location.origin + location.pathname.replace(/[^/]*$/, "");
 const DIA = 86400000;
 
@@ -43,18 +44,31 @@ document.addEventListener("click", e => {
 
 /* ---------- dados ---------- */
 async function carregar() {
-  const [l, m, r, pg] = await Promise.all([
+  if (!carregar.jaSuspendeu) {   // suspende sozinho quem passou do prazo (regra em Ajustes)
+    carregar.jaSuspendeu = true;
+    const s = await banco.rpc("aplicar_suspensoes");
+    if (s.data > 0) aviso(`⛔ ${s.data} loja${s.data > 1 ? "s" : ""} suspensa${s.data > 1 ? "s" : ""} por atraso na mensalidade`);
+  }
+  const [l, m, r, pg, fc, aj, pr, rc] = await Promise.all([
     banco.from("lojas").select("*").order("nome"),
     banco.from("membros").select("*"),
     banco.rpc("resumo_lojas"),
-    banco.from("mensalidades_pagas").select("*").order("competencia", { ascending: false })
+    banco.from("mensalidades_pagas").select("*").order("competencia", { ascending: false }),
+    banco.from("fichas").select("*"),
+    banco.from("prisma_ajustes").select("*").eq("id", 1).maybeSingle(),
+    banco.from("prospects").select("*").order("criado_em", { ascending: false }),
+    banco.from("recados").select("*").order("criado_em", { ascending: false })
   ]);
   pagas = pg.data || [];
+  fichas = {}; (fc.data || []).forEach(f => fichas[f.loja_id] = f);
+  ajustes = aj.data || {}; prospects = pr.data || []; recados = rc.data || [];
   if (l.error || m.error) { $("listaLojas").innerHTML = `<p class="vazio-p">Não deu para carregar. Confira a internet.</p>`; return; }
   lojas = l.data; membros = m.data;
   resumo = {}; (r.data || []).forEach(x => resumo[x.loja_id] = x);
   $("nLojas").textContent = lojas.length;
   desenharGeral(); desenharLojas(); desenharMens();
+  desenharFinanceiro(); desenharProspects(); desenharRecados(); preencherAjustes();
+  if (fichaAtual) abrirFicha(fichaAtual, true);
 }
 
 // situação da mensalidade deste mês: pago? quando vence? (atrasada = faltam negativo)
@@ -68,6 +82,15 @@ function vencimento(x) {
   const pg = pagamento(x.id, comp);
   if (pg) { const prox = dia(hoje.getFullYear(), hoje.getMonth() + 1); return { pago: pg, comp, data: prox, faltam: Math.round((prox - hoje) / DIA) }; }
   return { pago: null, comp, data: vMes, faltam: Math.round((vMes - hoje) / DIA) };
+}
+// último acesso da dona ao painel
+function acesso(x) {
+  if (!x.ultimo_acesso) return { txt: "nunca entrou", dias: 9999, cls: "parada" };
+  const t = new Date(x.ultimo_acesso), h = new Date();
+  const dias = Math.floor((new Date(h.getFullYear(), h.getMonth(), h.getDate()) - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / DIA);
+  const hr = t.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  const txt = dias === 0 ? "hoje às " + hr : dias === 1 ? "ontem às " + hr : `há ${dias} dias`;
+  return { txt, dias, cls: dias <= 2 ? "ativo" : dias <= 6 ? "morno" : "parada" };
 }
 const textoFalta = f => f < 0 ? `atrasada ${-f} dia${f < -1 ? "s" : ""}` : f === 0 ? "vence hoje" : f === 1 ? "vence amanhã" : `em ${f} dias`;
 const seloFalta = f => `<span class="selo ${f < 0 ? "atras" : f <= 1 ? "hoje" : "plano"}">${textoFalta(f)}</span>`;
@@ -96,6 +119,37 @@ function desenharGeral() {
       <div><div class="nm">${esc(o.x.nome)}</div><div class="dc">${dinheiro(o.x.mensalidade)} · dia ${dataCurta(o.v.data)}</div></div>
       <span>${seloFalta(o.v.faltam)}<button class="bt-receber" data-receber="${o.x.id}">Recebi</button></span></div>`).join("") : `<p class="vazio-p">Nenhuma mensalidade para receber nos próximos 10 dias. 🎉</p>`;
 
+  const porAcesso = lojas.filter(x => x.ativa).map(x => ({ x, a: acesso(x) })).sort((a, b) => b.a.dias - a.a.dias);
+  const paradas = porAcesso.filter(o => o.a.dias >= 7).length;
+  $("listaAcesso").innerHTML = porAcesso.length ? (paradas ? `<p class="dica" style="color:#ff8a8a;margin-bottom:4px">⚠️ ${paradas} loja${paradas > 1 ? "s" : ""} sem entrar há 7 dias ou mais. Vale ligar para saber se está tudo bem.</p>` : "") +
+    porAcesso.map(o => `<div class="lin"><div><div class="nm">${esc(o.x.nome)}</div><div class="dc">${res(o.x.id).pedidos_mes} pedidos no mês</div></div>
+      <span class="selo ${o.a.cls}">${o.a.dias >= 7 ? "😴 " : ""}${esc(o.a.txt)}</span></div>`).join("")
+    : `<p class="vazio-p">Nenhuma loja no ar ainda.</p>`;
+
+  // metas
+  const metaL = Number(ajustes.meta_lojas) || 0, metaR = Number(ajustes.meta_receita) || 0;
+  const barraMeta = (rot, atual, meta, fmt) => `<div class="meta"><div class="tl"><span>${rot}</span><span><b style="color:var(--branco)">${fmt(atual)}</b> de ${fmt(meta)}</span></div>
+      <div class="barra-bg"><i style="width:${Math.min(100, Math.max(3, atual / meta * 100))}%"></i></div><div class="dc" style="font-size:12px;margin-top:3px">${atual >= meta ? "🎉 Meta batida!" : "faltam " + fmt(meta - atual)}</div></div>`;
+  $("painelMetas").innerHTML = (metaL || metaR)
+    ? (metaL ? barraMeta("Lojas pagando", pagantes.length, metaL, n => n) : "") + (metaR ? barraMeta("Recebimento por mês", receita, metaR, dinheiro) : "")
+    : `<p class="vazio-p">Nenhuma meta ainda. <button class="btn-link" onclick="irPara('ajustes')">Definir metas</button></p>`;
+
+  // testes grátis
+  const hojeS = isoHoje();
+  const testes = lojas.filter(x => x.teste_ate).map(x => ({ x, d: Math.round((new Date(x.teste_ate + "T00:00") - new Date(hojeS + "T00:00")) / DIA) }))
+    .filter(o => o.d >= -7).sort((a, b) => a.d - b.d);
+  $("listaTestes").innerHTML = testes.length ? testes.map(o => `<div class="lin"><div><div class="nm">${esc(o.x.nome)}</div><div class="dc">teste até ${dataBR(o.x.teste_ate)}</div></div>
+      <span><span class="selo ${o.d < 0 ? "atras" : o.d <= 5 ? "hoje" : "teste"}">${o.d < 0 ? "acabou há " + -o.d + " dia" + (o.d < -1 ? "s" : "") : o.d === 0 ? "acaba hoje" : "faltam " + o.d + " dia" + (o.d > 1 ? "s" : "")}</span>
+      ${o.d <= 5 ? `<button class="bt-receber" data-oferecer="${o.x.id}">💬 Oferecer plano</button>` : ""}</span></div>`).join("")
+    : `<p class="vazio-p">Nenhuma loja em teste grátis.</p>`;
+
+  // possíveis clientes para retornar
+  const ret = prospects.filter(p => p.proximo_contato && p.proximo_contato <= hojeS && !["Fechou", "Não quis"].includes(p.situacao));
+  $("nRetornar").textContent = ret.length; $("nRetornar").classList.toggle("escondido", !ret.length); $("nRetornar").classList.add("alerta-n");
+  $("painelRetornar").classList.toggle("escondido", !ret.length);
+  $("listaRetornar").innerHTML = ret.map(p => `<div class="lin"><div><div class="nm">${esc(p.nome)}</div><div class="dc">${esc(p.situacao)} · ${p.proximo_contato < hojeS ? "era para " + dataBR(p.proximo_contato) : "hoje"}</div></div>
+      <button class="bt-receber" onclick="irPara('prospects')">Ver</button></div>`).join("");
+
   const top = lojas.filter(x => res(x.id).pedidos_mes > 0).sort((a, b) => res(b.id).vendas_mes - res(a.id).vendas_mes).slice(0, 6);
   const max = top.length ? Number(res(top[0].id).vendas_mes) || 1 : 1;
   $("listaTop").innerHTML = top.length ? top.map(x => `<div class="lin" style="display:block">
@@ -114,20 +168,25 @@ function desenharLojas() {
     const ult = r.ultimo_pedido ? new Date(r.ultimo_pedido).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—";
     return `<div class="loja-card ${x.ativa ? "" : "desl"}" data-id="${x.id}">
       <div>
-        <h3>${esc(x.nome)} <span class="selo ${x.ativa ? "ok" : "off"}">${x.ativa ? "NO AR" : "FORA DO AR"}</span> <span class="selo plano">${esc(x.plano)}</span> <span class="selo plano">${x.modelo === "catalogo" ? "Catálogo" : "Pedidos"}</span></h3>
+        <h3>${esc(x.nome)} ${x.suspensa ? `<span class="selo susp">⛔ SUSPENSA</span>` : `<span class="selo ${x.ativa ? "ok" : "off"}">${x.ativa ? "NO AR" : "FORA DO AR"}</span>`}${x.teste_ate && x.teste_ate >= isoHoje() ? ` <span class="selo teste">TESTE ATÉ ${dataBR(x.teste_ate)}</span>` : ""} <span class="selo plano">${esc(x.plano)}</span> <span class="selo plano">${x.modelo === "catalogo" ? "Catálogo" : "Pedidos"}</span></h3>
         <div class="inf">${Number(x.mensalidade) > 0 ? dinheiro(x.mensalidade) + " por mês · vence dia " + x.vencimento_dia : "Sem mensalidade"} · Painel: ${emailsDe(x.id).map(esc).join(", ") || "ninguém ainda"}</div>
+        ${fichas[x.id] && (fichas[x.id].dono || fichas[x.id].telefone) ? `<div class="inf">👤 ${esc(fichas[x.id].dono || "")}${fichas[x.id].telefone ? " · " + esc(telVisivel(fichas[x.id].telefone)) : ""}</div>` : ""}
         <div class="inf"><a href="${esc(cat)}" target="_blank" style="color:var(--amarelo-texto)">${esc(cat)}</a></div>
         <div class="nums">
           <div><b>${r.pedidos_hoje}</b>pedidos hoje</div>
           <div><b>${r.pedidos_mes}</b>pedidos no mês</div>
           <div><b>${dinheiro(r.vendas_mes)}</b>vendas no mês</div>
           <div><b>${ult}</b>último pedido</div>
+          <div><b><span class="selo ${acesso(x).cls}">${esc(acesso(x).txt)}</span></b>último acesso ao painel</div>
         </div>
       </div>
       <div class="bts">
+        <button class="mini sal" data-acao="ficha">📇 Ficha e anotações</button>
+        ${Number(x.mensalidade) > 0 ? `<button class="mini sal" data-acao="cobrar">💬 Cobrar mensalidade</button>` : ""}
         <a class="mini sal" href="${esc(pai)}">🔐 Abrir painel da loja</a>
         <button class="mini sal" data-copiar="${esc(cat)}">📋 Copiar link</button>
         <button class="mini sal" data-acao="editar">✏️ Editar</button>
+        <button class="mini ${x.suspensa ? "sal" : "del"}" data-acao="suspender">${x.suspensa ? "✅ Reativar" : "⛔ Suspender"}</button>
         <button class="mini del" data-acao="apagar">Apagar</button>
       </div></div>`;
   }).join("") || `<p class="vazio-p">Nenhuma loja encontrada.</p>`;
@@ -139,16 +198,10 @@ $("listaLojas").addEventListener("click", async e => {
   if (cp) { const ok = await copiarTexto(cp.dataset.copiar); aviso(ok ? "Link copiado!" : "Copie o link da lista"); return; }
   const b = e.target.closest("button[data-acao]"); if (!b) return;
   const x = lojas.find(l => l.id === b.closest("[data-id]").dataset.id);
-  if (b.dataset.acao === "editar") {
-    editando = x.id;
-    $("lNome").value = x.nome; $("lSlug").value = x.slug; $("lSlug").disabled = true;
-    $("lPlano").value = x.plano; $("lMens").value = Number(x.mensalidade).toFixed(2).replace(".", ",");
-    $("lVenc").value = x.vencimento_dia; $("lAtiva").checked = x.ativa; $("lModelo").value = x.modelo || "pedidos";
-    $("lEmails").value = emailsDe(x.id).join("\n");
-    $("formTitulo").textContent = "Editar " + x.nome; $("txtNova").textContent = "Editando loja";
-    $("lCancelar").classList.remove("escondido"); mostrarLink();
-    irPara("nova");
-  }
+  if (b.dataset.acao === "ficha") return abrirFicha(x.id);
+  if (b.dataset.acao === "cobrar") return cobrar(x);
+  if (b.dataset.acao === "suspender") return suspender(x);
+  if (b.dataset.acao === "editar") return editarLoja(x);
   if (b.dataset.acao === "apagar") {
     const conf = prompt(`Isso apaga a loja ${x.nome} com TODOS os produtos e pedidos, sem volta.\nPara confirmar, digite: ${x.slug}`);
     if (conf !== x.slug) return;
@@ -159,6 +212,18 @@ $("listaLojas").addEventListener("click", async e => {
 });
 
 /* ---------- nova / editar loja ---------- */
+function editarLoja(x) {
+  editando = x.id;
+  const f = fichas[x.id] || {};
+  $("lNome").value = x.nome; $("lSlug").value = x.slug; $("lSlug").disabled = true;
+  $("lPlano").value = x.plano; $("lMens").value = Number(x.mensalidade).toFixed(2).replace(".", ",");
+  $("lVenc").value = x.vencimento_dia; $("lAtiva").checked = x.ativa; $("lModelo").value = x.modelo || "pedidos";
+  $("lTeste").value = x.teste_ate || ""; $("lDono").value = f.dono || ""; $("lTel").value = f.telefone ? telVisivel(f.telefone) : "";
+  $("lEmails").value = emailsDe(x.id).join("\n");
+  $("formTitulo").textContent = "Editar " + x.nome; $("txtNova").textContent = "Editando loja";
+  $("lCancelar").classList.remove("escondido"); mostrarLink();
+  irPara("nova");
+}
 function mostrarLink() {
   const s = slug($("lSlug").value);
   $("lLink").innerHTML = s ? "Link do catálogo: <strong>" + esc(base + s) + "</strong>" : "";
@@ -168,7 +233,7 @@ $("lSlug").addEventListener("input", mostrarLink);
 
 function limpar() {
   editando = null;
-  ["lNome", "lSlug", "lMens", "lEmails"].forEach(k => $(k).value = "");
+  ["lNome", "lSlug", "lMens", "lEmails", "lTeste", "lDono", "lTel"].forEach(k => $(k).value = "");
   $("lVenc").value = "10"; $("lPlano").value = "Essencial"; $("lAtiva").checked = true; $("lSlug").disabled = false; $("lModelo").value = "pedidos";
   $("formTitulo").textContent = "Nova loja"; $("txtNova").textContent = "Nova loja";
   $("lCancelar").classList.add("escondido"); $("lErro").textContent = ""; mostrarLink();
@@ -187,7 +252,7 @@ $("lSalvar").onclick = async () => {
   if (!(venc >= 1 && venc <= 31)) return erro("Dia do vencimento: de 1 a 31.");
   const emails = [...new Set($("lEmails").value.split(/[\s,;]+/).map(e => e.trim().toLowerCase()).filter(Boolean))];
   if (emails.some(e => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))) return erro("Confira os e-mails (um por linha).");
-  const dados = { nome, plano: $("lPlano").value, mensalidade: mens, vencimento_dia: venc, ativa: $("lAtiva").checked, modelo: $("lModelo").value };
+  const dados = { nome, plano: $("lPlano").value, mensalidade: mens, vencimento_dia: venc, ativa: $("lAtiva").checked, modelo: $("lModelo").value, teste_ate: $("lTeste").value || null };
   $("lSalvar").disabled = true;
   try {
     let id = editando;
@@ -203,6 +268,13 @@ $("lSalvar").onclick = async () => {
     const tirar = antes.filter(e => !emails.includes(e)), por = emails.filter(e => !antes.includes(e));
     if (tirar.length) { const r = await banco.from("membros").delete().eq("loja_id", id).in("email", tirar); if (r.error) throw r.error; }
     if (por.length) { const r = await banco.from("membros").insert(por.map(e => ({ loja_id: id, email: e }))); if (r.error) throw r.error; }
+    // dono e WhatsApp vão para a ficha
+    const dono = $("lDono").value.trim(), tel = soNumeros($("lTel").value);
+    if (dono || tel || fichas[id]) {
+      const f = Object.assign({ loja_id: id, inicio: isoHoje() }, fichas[id] || {}, { dono, telefone: tel });
+      const r = await banco.from("fichas").upsert(f);
+      if (r.error) throw r.error;
+    }
     aviso(editando ? "Loja salva!" : `Loja ${nome} criada! ✦`);
     limpar(); await carregar(); irPara("lojas");
   } catch (e) {
@@ -231,13 +303,13 @@ function desenharMens() {
     pag.map(o => {
       const hist = pagas.filter(p => p.loja_id === o.x.id).slice(0, 12);
       const sit = o.v.pago
-        ? `<span class="selo pago">✅ ${esc(nomeMes(o.v.comp))} pago</span><button class="bt-receber desf" data-desfazer="${o.x.id}" data-comp="${o.v.comp}" title="Desfazer">↩</button>`
-        : `${seloFalta(o.v.faltam)}<button class="bt-receber" data-receber="${o.x.id}">Recebi</button>`;
+        ? `<span class="selo pago">✅ ${esc(nomeMes(o.v.comp))} pago</span><button class="bt-receber" data-recibo="${o.x.id}" data-comp="${o.v.comp}">🧾 Recibo</button><button class="bt-receber desf" data-desfazer="${o.x.id}" data-comp="${o.v.comp}" title="Desfazer">↩</button>`
+        : `${seloFalta(o.v.faltam)}<button class="bt-receber" data-receber="${o.x.id}">Recebi</button><button class="bt-receber desf" data-cobrar="${o.x.id}" title="Cobrar no WhatsApp">💬</button>`;
       return `<tr style="${o.x.ativa ? "" : "opacity:.55"}"><td><strong>${esc(o.x.nome)}</strong>${o.x.ativa ? "" : ` <span class="selo off">fora do ar</span>`}
           ${hist.length ? `<br><button class="btn-link" style="font-size:12px" data-hist="${o.x.id}">histórico (${hist.length})</button>` : ""}</td>
         <td><span class="selo plano">${esc(o.x.plano)}</span></td><td>todo dia ${o.x.vencimento_dia} · ${o.v.pago ? "próximo" : "vence"} ${dataCurta(o.v.data)}</td>
         <td style="white-space:nowrap">${sit}</td><td class="dir"><strong>${dinheiro(o.x.mensalidade)}</strong></td></tr>
-        <tr class="hist escondido" id="hist-${o.x.id}"><td colspan="5">${hist.map(p => `✅ ${esc(nomeMes(p.competencia))}: ${dinheiro(p.valor)} em ${new Date(p.pago_em).toLocaleDateString("pt-BR")} (${esc(p.forma)})`).join("<br>")}</td></tr>`;
+        <tr class="hist escondido" id="hist-${o.x.id}"><td colspan="5">${hist.map(p => `✅ ${esc(nomeMes(p.competencia))}: ${dinheiro(p.valor)} em ${new Date(p.pago_em).toLocaleDateString("pt-BR")} (${esc(p.forma)}) <button class="btn-link" style="font-size:12px" data-recibo="${o.x.id}" data-comp="${p.competencia}">recibo</button>`).join("<br>")}</td></tr>`;
     }).join("") +
     `<tr><td colspan="4"><strong>Total (lojas no ar)</strong></td><td class="dir"><strong>${dinheiro(total)}</strong></td></tr>`
     : `<tr><td class="vazio-p">Nenhuma loja com mensalidade ainda.</td></tr>`;
@@ -247,6 +319,12 @@ function desenharMens() {
 document.addEventListener("click", async e => {
   const h = e.target.closest("[data-hist]");
   if (h) { $("hist-" + h.dataset.hist).classList.toggle("escondido"); return; }
+  const rc = e.target.closest("[data-recibo]");
+  if (rc) { recibo(lojas.find(l => l.id === rc.dataset.recibo), rc.dataset.comp); return; }
+  const cb = e.target.closest("[data-cobrar]");
+  if (cb) { cobrar(lojas.find(l => l.id === cb.dataset.cobrar)); return; }
+  const of = e.target.closest("[data-oferecer]");
+  if (of) { oferecerPlano(lojas.find(l => l.id === of.dataset.oferecer)); return; }
   const r = e.target.closest("[data-receber]");
   if (r) {
     const x = lojas.find(l => l.id === r.dataset.receber), v = vencimento(x);
@@ -255,7 +333,7 @@ document.addEventListener("click", async e => {
     r.disabled = true;
     const { error } = await banco.from("mensalidades_pagas").insert({ loja_id: x.id, competencia: v.comp, valor: Number(x.mensalidade), forma: forma.trim().slice(0, 30) || "Pix" });
     if (error) { r.disabled = false; return aviso(/relation|does not exist/i.test(error.message) ? "Falta rodar a atualização no Supabase." : "Não deu certo. Tente de novo.", true); }
-    aviso(`Mensalidade da ${x.nome} recebida ✅`); carregar();
+    aviso(`Mensalidade da ${x.nome} recebida ✅ Toque em 🧾 Recibo para mandar o comprovante.`); carregar();
     return;
   }
   const d = e.target.closest("[data-desfazer]");
@@ -266,5 +344,285 @@ document.addEventListener("click", async e => {
     aviso("Pagamento desfeito"); carregar();
   }
 });
+
+/* =========================================================
+   AJUDANTES
+   ========================================================= */
+const doisD = n => String(n).padStart(2, "0");
+const isoData = d => d.getFullYear() + "-" + doisD(d.getMonth() + 1) + "-" + doisD(d.getDate());
+const isoHoje = () => isoData(new Date());
+const dataBR = iso => { if (!iso) return ""; const [a, m, d] = String(iso).slice(0, 10).split("-"); return d + "/" + m + "/" + a; };
+const soNumeros = t => { let d = String(t || "").replace(/\D/g, ""); if (d.length === 10 || d.length === 11) d = "55" + d; return d; };
+const P = () => C.MENSALIDADE || {};
+function abrirWhats(tel, texto) {
+  if (!tel) { aviso("Cadastre o WhatsApp do dono na ficha da loja primeiro.", true); return false; }
+  window.open(linkWhats(texto, tel), "_blank");
+  return true;
+}
+
+// valor por extenso (para o recibo)
+function porExtenso(valor) {
+  const u = ["", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez", "onze", "doze", "treze", "quatorze", "quinze", "dezesseis", "dezessete", "dezoito", "dezenove"];
+  const d = ["", "", "vinte", "trinta", "quarenta", "cinquenta", "sessenta", "setenta", "oitenta", "noventa"];
+  const c = ["", "cento", "duzentos", "trezentos", "quatrocentos", "quinhentos", "seiscentos", "setecentos", "oitocentos", "novecentos"];
+  const ate999 = n => {
+    if (n === 0) return ""; if (n === 100) return "cem";
+    const p = []; const ce = Math.floor(n / 100), r = n % 100;
+    if (ce) p.push(c[ce]);
+    if (r < 20) { if (r) p.push(u[r]); } else { p.push(d[Math.floor(r / 10)] + (r % 10 ? " e " + u[r % 10] : "")); }
+    return p.join(" e ");
+  };
+  const ext = n => { if (n === 0) return "zero"; const mil = Math.floor(n / 1000), r = n % 1000;
+    return [mil ? (mil === 1 ? "mil" : ate999(mil) + " mil") : "", r ? ate999(r) : ""].filter(Boolean).join(r && (r < 100 || r % 100 === 0) ? " e " : " "); };
+  const reais = Math.floor(valor), cent = Math.round((valor - reais) * 100);
+  let t = reais ? ext(reais) + (reais === 1 ? " real" : " reais") : "";
+  if (cent) t += (t ? " e " : "") + ext(cent) + (cent === 1 ? " centavo" : " centavos");
+  return t || "zero reais";
+}
+
+/* =========================================================
+   COBRAR, OFERECER PLANO, RECIBO, SUSPENDER
+   ========================================================= */
+function cobrar(x) {
+  const f = fichas[x.id] || {}, v = vencimento(x);
+  const nome = (f.dono || "").split(" ")[0];
+  const quando = v.faltam < 0 ? `venceu dia ${dataCurta(v.data)} (está em atraso)` : v.faltam === 0 ? "vence hoje" : `vence dia ${dataCurta(v.data)}`;
+  const txt = `Olá${nome ? ", " + nome : ""}! Tudo bem? 😊\n\nPassando para lembrar da mensalidade do sistema *Prisma* da *${x.nome}*:\n\n` +
+    `💳 Valor: *${dinheiro(x.mensalidade)}*\n📅 ${quando[0].toUpperCase() + quando.slice(1)}\n\n` +
+    `Pix: *${P().CHAVE_PIX || ""}*${P().NOME ? "\n(" + P().NOME + ")" : ""}\n\nDepois é só me mandar o comprovante por aqui. Obrigada! ✦`;
+  abrirWhats(f.telefone, txt);
+}
+
+function oferecerPlano(x) {
+  const f = fichas[x.id] || {}, nome = (f.dono || "").split(" ")[0];
+  const txt = `Olá${nome ? ", " + nome : ""}! Tudo bem? 😊\n\nO teste grátis da *${x.nome}* no sistema *Prisma* ${x.teste_ate < isoHoje() ? "terminou" : "termina dia " + dataBR(x.teste_ate).slice(0, 5)}.\n\n` +
+    `Gostou? Para continuar com o catálogo e o painel funcionando, o plano *${x.plano}* fica ${Number(x.mensalidade) > 0 ? "*" + dinheiro(x.mensalidade) + " por mês*" : "a combinar"}.\n\nPosso deixar ativo para você? ✦`;
+  abrirWhats(f.telefone, txt);
+}
+
+function recibo(x, comp) {
+  const pg = pagamento(x.id, comp); if (!pg) return aviso("Não achei esse pagamento.", true);
+  const f = fichas[x.id] || {};
+  const quem = f.dono ? `${f.dono} (${x.nome})` : x.nome;
+  const valor = Number(pg.valor);
+  const data = new Date(pg.pago_em).toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" });
+  const num = comp.replace("-", "") + "-" + x.slug.slice(0, 6).toUpperCase();
+  const txtWhats = `✅ *Recibo de pagamento — Prisma*\n\nRecebemos de *${quem}* o valor de *${dinheiro(valor)}* (${porExtenso(valor)}), referente à mensalidade do sistema Prisma, competência *${nomeMes(comp)}*, plano ${x.plano}.\n\nForma de pagamento: ${pg.forma}\nData: ${data}\nRecibo nº ${num}\n\nObrigada pela confiança! ✦`;
+  const w = window.open("", "_blank");
+  if (!w) return aviso("Libere as janelas (pop-up) para abrir o recibo.", true);
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Recibo ${esc(num)}</title><style>
+    body{font-family:"Times New Roman",serif;background:#f4f1ea;margin:0;padding:30px;color:#111}
+    .r{max-width:680px;margin:0 auto;background:#fff;border:1px solid #ddd;border-radius:12px;padding:40px 46px;position:relative}
+    .r:before{content:"";position:absolute;left:0;top:0;right:0;height:8px;background:#16a34a;border-radius:12px 12px 0 0}
+    .top{display:flex;justify-content:space-between;align-items:center}
+    .top img{width:60px;height:60px;border-radius:14px}
+    h1{font-family:"Cormorant Garamond",Georgia,serif;font-size:34px;margin:0;letter-spacing:2px}
+    .val{font-size:26px;font-weight:bold;border:2px solid #16a34a;border-radius:10px;padding:8px 16px}
+    p{font-size:18px;line-height:1.7}.ass{margin-top:60px;text-align:center}.ass div{border-top:1px solid #111;width:300px;margin:0 auto;padding-top:6px}
+    .bts{text-align:center;margin:20px}.bts button,.bts a{font-size:16px;padding:12px 18px;border-radius:10px;border:0;margin:4px;cursor:pointer;text-decoration:none;display:inline-block}
+    .imp{background:#16a34a;color:#fff}.wpp{background:#25d366;color:#fff}
+    @media print{.bts{display:none}body{background:#fff;padding:0}.r{border:0}}
+  </style></head><body>
+    <div class="bts"><button class="imp" onclick="print()">🖨️ Imprimir / salvar PDF</button>${f.telefone ? `<a class="wpp" target="_blank" href="${esc(linkWhats(txtWhats, f.telefone))}">💬 Enviar no WhatsApp</a>` : ""}</div>
+    <div class="r">
+      <div class="top"><div><h1>RECIBO</h1><div style="color:#666">nº ${esc(num)}</div></div><img src="${esc(base)}icone.png" alt=""><div class="val">${dinheiro(valor)}</div></div>
+      <p style="margin-top:30px">Recebi de <strong>${esc(quem)}</strong>${f.documento ? `, CPF/CNPJ ${esc(f.documento)},` : ""} a quantia de <strong>${dinheiro(valor)}</strong> (${esc(porExtenso(valor))}), referente à <strong>mensalidade do sistema Prisma</strong> — catálogo digital e painel de pedidos — competência <strong>${esc(nomeMes(comp))}</strong>, plano ${esc(x.plano)}.</p>
+      <p>Forma de pagamento: <strong>${esc(pg.forma)}</strong>.</p>
+      <p>Ituverava - SP, ${esc(data)}.</p>
+      <div class="ass"><div>${esc(P().NOME || "Prisma")}<br><small>Prisma — sistemas de pedidos</small></div></div>
+    </div></body></html>`);
+  w.document.close();
+}
+
+async function suspender(x) {
+  const vai = !x.suspensa;
+  if (vai && !confirm(`Suspender a ${x.nome}? O catálogo sai do ar para os clientes (o painel da dona continua abrindo, com um aviso).`)) return;
+  const { error } = await banco.from("lojas").update({ suspensa: vai, motivo_suspensao: vai ? "manual" : null }).eq("id", x.id);
+  if (error) return aviso(/suspensa|column/i.test(error.message) ? "Falta rodar a atualização 4 no Supabase." : "Não deu certo.", true);
+  aviso(vai ? `${x.nome} suspensa ⛔` : `${x.nome} reativada ✅`);
+  carregar();
+}
+
+/* =========================================================
+   FICHA DA LOJA + ANOTAÇÕES
+   ========================================================= */
+async function abrirFicha(id, soAtualizar) {
+  const x = lojas.find(l => l.id === id); if (!x) return;
+  fichaAtual = id;
+  const f = fichas[id] || {};
+  $("fTitulo").textContent = x.nome;
+  $("fSub").textContent = `${x.plano} · ${Number(x.mensalidade) > 0 ? dinheiro(x.mensalidade) + " por mês" : "sem mensalidade"} · ${base}${x.slug}`;
+  if (!soAtualizar) {
+    $("fDono").value = f.dono || ""; $("fTel").value = f.telefone ? telVisivel(f.telefone) : ""; $("fDoc").value = f.documento || "";
+    $("fInicio").value = f.inicio || ""; $("fEnd").value = f.endereco || ""; $("fObs").value = f.observacoes || ""; $("fNota").value = "";
+  }
+  $("fSuspender").textContent = x.suspensa ? "✅ Reativar loja" : "⛔ Suspender loja";
+  $("fCobrar").classList.toggle("escondido", !(Number(x.mensalidade) > 0));
+  $("fPainel").href = base + "admin?loja=" + x.slug;
+  if (!soAtualizar) irPara("ficha");
+  const { data } = await banco.from("anotacoes").select("*").eq("loja_id", id).order("criado_em", { ascending: false });
+  $("fNotas").innerHTML = (data || []).map(n => `<div class="nota"><div><small>${new Date(n.criado_em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" })}</small>${esc(n.texto).replace(/\n/g, "<br>")}</div>
+      <button class="btn-link" data-apagar-nota="${n.id}" style="color:#ff8a8a">apagar</button></div>`).join("") || `<p class="vazio-p">Nenhuma anotação ainda.</p>`;
+}
+$("fSalvar").onclick = async () => {
+  const f = { loja_id: fichaAtual, dono: $("fDono").value.trim(), telefone: soNumeros($("fTel").value), documento: $("fDoc").value.trim(),
+    inicio: $("fInicio").value || null, endereco: $("fEnd").value.trim(), observacoes: $("fObs").value.trim() };
+  const { error } = await banco.from("fichas").upsert(f);
+  if (error) return aviso(/fichas|relation/i.test(error.message) ? "Falta rodar a atualização 4 no Supabase." : "Não deu certo.", true);
+  fichas[fichaAtual] = f; aviso("Ficha salva ✅"); desenharLojas();
+};
+$("fAddNota").onclick = async () => {
+  const texto = $("fNota").value.trim(); if (!texto) return;
+  const { error } = await banco.from("anotacoes").insert({ loja_id: fichaAtual, texto });
+  if (error) return aviso("Não deu certo.", true);
+  $("fNota").value = ""; abrirFicha(fichaAtual, true);
+};
+$("fNotas").addEventListener("click", async e => {
+  const b = e.target.closest("[data-apagar-nota]"); if (!b || !confirm("Apagar essa anotação?")) return;
+  await banco.from("anotacoes").delete().eq("id", b.dataset.apagarNota); abrirFicha(fichaAtual, true);
+});
+$("fCobrar").onclick = () => cobrar(lojas.find(l => l.id === fichaAtual));
+$("fSuspender").onclick = () => suspender(lojas.find(l => l.id === fichaAtual));
+$("fEditar").onclick = () => editarLoja(lojas.find(l => l.id === fichaAtual));
+
+/* =========================================================
+   FINANCEIRO
+   ========================================================= */
+function desenharFinanceiro() {
+  const h = new Date(), meses = [];
+  for (let i = 11; i >= 0; i--) { const d = new Date(h.getFullYear(), h.getMonth() - i, 1); meses.push(competencia(d)); }
+  const porMes = meses.map(m => ({ m, v: pagas.filter(p => p.competencia === m).reduce((s, p) => s + Number(p.valor), 0) }));
+  const total12 = porMes.reduce((s, x) => s + x.v, 0), comValor = porMes.filter(x => x.v > 0);
+  const media = comValor.length ? total12 / comValor.length : 0;
+  const atual = porMes[11].v, ant = porMes[10].v;
+  const atrasadas = lojas.filter(x => x.ativa && Number(x.mensalidade) > 0 && !(x.teste_ate && x.teste_ate >= isoHoje()))
+    .map(x => ({ x, v: vencimento(x) })).filter(o => !o.v.pago && o.v.faltam < 0);
+  const emAtraso = atrasadas.reduce((s, o) => s + Number(o.x.mensalidade), 0);
+  const card = (rot, val, sub, dest) => `<div class="card-p ${dest ? "destaque" : ""}"><div class="rot">${rot}</div><div class="val">${val}</div>${sub ? `<div class="sub">${sub}</div>` : ""}</div>`;
+  $("cardsFin").innerHTML =
+    card("Recebido este mês", dinheiro(atual), ant ? (atual >= ant ? "▲ " : "▼ ") + dinheiro(Math.abs(atual - ant)) + " em relação ao mês passado" : "", true) +
+    card("Últimos 12 meses", dinheiro(total12), "total recebido") +
+    card("Média por mês", dinheiro(media), "nos meses com recebimento") +
+    card("Em atraso", dinheiro(emAtraso), atrasadas.length + " loja" + (atrasadas.length === 1 ? "" : "s"));
+  const max = Math.max(1, ...porMes.map(x => x.v));
+  $("graf12").innerHTML = porMes.map((x, i) => `<div class="col ${i === 11 ? "atual" : ""}" title="${nomeMes(x.m)}: ${dinheiro(x.v)}">
+      <span class="vl">${x.v ? (x.v >= 1000 ? (x.v / 1000).toFixed(1).replace(".", ",") + "mil" : Math.round(x.v)) : ""}</span>
+      <div class="bar" style="height:${x.v / max * 100}%"></div><span class="lb">${nomeMes(x.m).split(" ")[0]}</span></div>`).join("");
+  $("listaAtraso").innerHTML = atrasadas.length ? atrasadas.sort((a, b) => a.v.faltam - b.v.faltam).map(o => `<div class="lin">
+      <div><div class="nm">${esc(o.x.nome)} ${o.x.suspensa ? `<span class="selo susp">suspensa</span>` : ""}</div><div class="dc">${dinheiro(o.x.mensalidade)} · venceu ${dataCurta(o.v.data)}</div></div>
+      <span>${seloFalta(o.v.faltam)}<button class="bt-receber" data-receber="${o.x.id}">Recebi</button><button class="bt-receber desf" data-cobrar="${o.x.id}">💬 Cobrar</button></span></div>`).join("")
+    : `<p class="vazio-p">Nenhuma mensalidade atrasada. 🎉</p>`;
+}
+
+/* =========================================================
+   POSSÍVEIS CLIENTES
+   ========================================================= */
+const SITUACOES = ["A visitar", "Visitei", "Mostrei a demo", "Em teste", "Fechou", "Não quis"];
+let filtroP = "Abertos", editandoP = null;
+$("pSit").innerHTML = SITUACOES.map(s => `<option>${s}</option>`).join("");
+function desenharProspects() {
+  const hojeS = isoHoje();
+  const conta = s => prospects.filter(p => s === "Abertos" ? !["Fechou", "Não quis"].includes(p.situacao) : s === "Todos" || p.situacao === s).length;
+  $("pFiltros").innerHTML = ["Abertos", ...SITUACOES, "Todos"].map(s => `<button class="${s === filtroP ? "on" : ""}" data-filtro="${s}">${s} (${conta(s)})</button>`).join("");
+  const lista = prospects.filter(p => filtroP === "Todos" || (filtroP === "Abertos" ? !["Fechou", "Não quis"].includes(p.situacao) : p.situacao === filtroP))
+    .sort((a, b) => (a.proximo_contato || "9999") < (b.proximo_contato || "9999") ? -1 : 1);
+  $("pLista").innerHTML = lista.map(p => {
+    const voltar = p.proximo_contato && p.proximo_contato <= hojeS && !["Fechou", "Não quis"].includes(p.situacao);
+    return `<div class="prosp ${voltar ? "retornar" : ""}" data-pid="${p.id}">
+      <div><h3>${esc(p.nome)} ${p.segmento ? `<span class="selo plano">${esc(p.segmento)}</span>` : ""}</h3>
+        <div class="inf">${[p.contato, p.telefone ? telVisivel(p.telefone) : "", p.cidade].filter(Boolean).map(esc).join(" · ") || "sem contato"}</div>
+        ${p.proximo_contato ? `<div class="inf">${voltar ? "🔔 <b style='color:var(--amarelo-texto)'>Retornar" + (p.proximo_contato < hojeS ? " (era " + dataBR(p.proximo_contato).slice(0, 5) + ")" : " hoje") + "</b>" : "📅 Próximo contato: " + dataBR(p.proximo_contato).slice(0, 5)}</div>` : ""}
+        ${p.observacoes ? `<div class="inf">📝 ${esc(p.observacoes)}</div>` : ""}</div>
+      <div class="bts">
+        <select class="campo" data-p="sit">${SITUACOES.map(s => `<option ${s === p.situacao ? "selected" : ""}>${s}</option>`).join("")}</select>
+        ${p.telefone ? `<a class="mini sal" style="text-decoration:none" target="_blank" href="${esc(linkWhats("Olá" + (p.contato ? ", " + p.contato.split(" ")[0] : "") + "! Aqui é da Prisma ✦", p.telefone))}">💬 WhatsApp</a>` : ""}
+        <a class="mini sal" style="text-decoration:none" target="_blank" href="${esc(base)}demo">🎬 Demo</a>
+        ${p.situacao !== "Fechou" ? `<button class="mini sal" data-p="virou">✅ Virou cliente</button>` : ""}
+        <button class="mini sal" data-p="editar">✏️</button><button class="mini del" data-p="apagar">🗑</button>
+      </div></div>`;
+  }).join("") || `<p class="vazio-p">Nenhum comércio aqui. Toque em "➕ Adicionar comércio".</p>`;
+}
+$("pFiltros").addEventListener("click", e => { const b = e.target.closest("[data-filtro]"); if (b) { filtroP = b.dataset.filtro; desenharProspects(); } });
+function limparP() {
+  editandoP = null; ["pNome", "pSeg", "pContato", "pTel", "pCidade", "pProx", "pObs"].forEach(k => $(k).value = "");
+  $("pSit").value = "A visitar"; $("pFormTit").textContent = "➕ Adicionar comércio"; $("pCancelar").classList.add("escondido");
+}
+$("pCancelar").onclick = () => { limparP(); $("pForm").open = false; };
+$("pSalvar").onclick = async () => {
+  const d = { nome: $("pNome").value.trim(), segmento: $("pSeg").value.trim(), contato: $("pContato").value.trim(), telefone: soNumeros($("pTel").value),
+    cidade: $("pCidade").value.trim(), situacao: $("pSit").value, proximo_contato: $("pProx").value || null, observacoes: $("pObs").value.trim() };
+  if (!d.nome) return aviso("Escreva o nome do comércio.", true);
+  const r = editandoP ? await banco.from("prospects").update(d).eq("id", editandoP) : await banco.from("prospects").insert(d);
+  if (r.error) return aviso(/prospects|relation/i.test(r.error.message) ? "Falta rodar a atualização 4 no Supabase." : "Não deu certo.", true);
+  aviso(editandoP ? "Salvo!" : `${d.nome} adicionado ✅`); limparP(); $("pForm").open = false; carregar();
+};
+$("pLista").addEventListener("change", async e => {
+  if (e.target.dataset.p !== "sit") return;
+  const id = Number(e.target.closest("[data-pid]").dataset.pid);
+  await banco.from("prospects").update({ situacao: e.target.value }).eq("id", id);
+  aviso("Situação atualizada"); carregar();
+});
+$("pLista").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-p]"); if (!b) return;
+  const p = prospects.find(x => x.id === Number(b.closest("[data-pid]").dataset.pid)); if (!p) return;
+  if (b.dataset.p === "editar") {
+    editandoP = p.id;
+    $("pNome").value = p.nome; $("pSeg").value = p.segmento; $("pContato").value = p.contato; $("pTel").value = p.telefone ? telVisivel(p.telefone) : "";
+    $("pCidade").value = p.cidade; $("pSit").value = p.situacao; $("pProx").value = p.proximo_contato || ""; $("pObs").value = p.observacoes;
+    $("pFormTit").textContent = "✏️ Editando " + p.nome; $("pCancelar").classList.remove("escondido"); $("pForm").open = true;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  if (b.dataset.p === "apagar") { if (!confirm(`Apagar ${p.nome}?`)) return; await banco.from("prospects").delete().eq("id", p.id); carregar(); }
+  if (b.dataset.p === "virou") {
+    await banco.from("prospects").update({ situacao: "Fechou" }).eq("id", p.id);
+    limpar(); $("lNome").value = p.nome; $("lSlug").value = slug(p.nome).slice(0, 40); $("lDono").value = p.contato; $("lTel").value = p.telefone ? telVisivel(p.telefone) : "";
+    mostrarLink(); irPara("nova"); aviso("🎉 Agora é só completar e salvar a loja!"); carregar();
+  }
+});
+
+/* =========================================================
+   RECADOS
+   ========================================================= */
+function desenharRecados() {
+  $("rLojas").innerHTML = lojas.map(x => `<label class="check"><input type="checkbox" value="${x.id}"> ${esc(x.nome)}</label>`).join("");
+  $("rLista").innerHTML = recados.map(r => {
+    const para = !r.lojas || !r.lojas.length ? "todas as lojas" : r.lojas.map(id => (lojas.find(l => l.id === id) || {}).nome || "loja apagada").join(", ");
+    return `<div class="recado-lin" data-rid="${r.id}" style="${r.ativo ? "" : "opacity:.5"}"><div><div style="color:var(--branco)">${esc(r.texto)}</div>
+      <div class="dc" style="color:var(--cinza);font-size:13px">${new Date(r.criado_em).toLocaleDateString("pt-BR")} · para ${esc(para)} · ${r.ativo ? "aparecendo" : "parado"}</div></div>
+      <span><button class="bt-receber desf" data-r="ativo">${r.ativo ? "⏸ Parar" : "▶ Mostrar de novo"}</button><button class="bt-receber desf" data-r="apagar">🗑</button></span></div>`;
+  }).join("") || `<p class="vazio-p">Nenhum recado enviado ainda.</p>`;
+}
+$("rTodas").onchange = () => $("rLojas").classList.toggle("escondido", $("rTodas").checked);
+$("rEnviar").onclick = async () => {
+  const texto = $("rTexto").value.trim(); if (!texto) return aviso("Escreva o recado.", true);
+  const escolhidas = $("rTodas").checked ? null : [...document.querySelectorAll("#rLojas input:checked")].map(c => c.value);
+  if (escolhidas && !escolhidas.length) return aviso("Escolha pelo menos uma loja.", true);
+  const { error } = await banco.from("recados").insert({ texto, lojas: escolhidas });
+  if (error) return aviso(/recados|relation/i.test(error.message) ? "Falta rodar a atualização 4 no Supabase." : "Não deu certo.", true);
+  $("rTexto").value = ""; aviso("Recado enviado 📣"); carregar();
+};
+$("rLista").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-r]"); if (!b) return;
+  const r = recados.find(x => x.id === Number(b.closest("[data-rid]").dataset.rid));
+  if (b.dataset.r === "ativo") await banco.from("recados").update({ ativo: !r.ativo }).eq("id", r.id);
+  if (b.dataset.r === "apagar") { if (!confirm("Apagar esse recado?")) return; await banco.from("recados").delete().eq("id", r.id); }
+  carregar();
+});
+
+/* =========================================================
+   AJUSTES (suspensão automática e metas)
+   ========================================================= */
+function preencherAjustes() {
+  $("aDias").value = ajustes.suspender_apos_dias ?? 0;
+  $("aMetaLojas").value = ajustes.meta_lojas || "";
+  $("aMetaRec").value = Number(ajustes.meta_receita) ? String(ajustes.meta_receita).replace(".", ",") : "";
+}
+$("aSalvar").onclick = async () => {
+  const d = { id: 1, suspender_apos_dias: Math.max(0, parseInt($("aDias").value, 10) || 0),
+    meta_lojas: Math.max(0, parseInt($("aMetaLojas").value, 10) || 0), meta_receita: Math.max(0, num($("aMetaRec").value) || 0) };
+  const { error } = await banco.from("prisma_ajustes").upsert(d);
+  if (error) return aviso(/prisma_ajustes|relation/i.test(error.message) ? "Falta rodar a atualização 4 no Supabase." : "Não deu certo.", true);
+  ajustes = d; aviso("Ajustes salvos ✅"); carregar.jaSuspendeu = false; carregar();
+};
 
 iniciar();

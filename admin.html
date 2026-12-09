@@ -6,16 +6,19 @@
 <meta name="robots" content="noindex">
 <title>Painel da loja | Prisma</title>
 <meta name="theme-color" content="#000000">
-<link rel="icon" href="icone.png">
+<link rel="icon" href="icone.png?v=p14">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="variables.css?v=p5">
-<link rel="stylesheet" href="style.css?v=p5">
-<link rel="stylesheet" href="admin.css?v=p5">
+<link rel="stylesheet" href="variables.css?v=p14">
+<link rel="stylesheet" href="style.css?v=p14">
+<link rel="stylesheet" href="admin.css?v=p14">
+<link rel="stylesheet" href="elegante.css?v=p14">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icone-192.png">
 </head>
 <body>
 <header class="topo" style="padding:14px 18px">
   <div class="topo-inner">
-    <img src="logo.svg" alt="" class="logo-prisma" style="width:52px;height:52px">
+    <img src="logo.svg?v=p14" alt="" class="logo-prisma" style="width:52px;height:52px">
     <div style="flex:1;min-width:0">
       <div class="marca" style="font-size:30px" id="nomeLojaPainel">PAINEL DA LOJA</div>
       <div class="frase">Painel Prisma</div>
@@ -79,28 +82,71 @@
   </div>
 
   <button class="aviso-som escondido" id="avisoSom">🔊 Toque aqui para ativar o som dos pedidos</button>
+  <div class="faixa-suspensa escondido" id="faixaSuspensa"></div>
+  <div id="faixaRecados"></div>
   <div class="faixa-mensalidade escondido" id="faixaMensalidade"></div>
   <div class="faixa-alarme escondido" id="faixaAlarme">
-    <span>🔔 <strong id="qtdNovosFaixa">Pedido novo esperando</strong></span>
+    <span><strong id="qtdNovosFaixa">Pedido novo esperando</strong></span>
     <button class="btn-sec" id="verNovos">Ver pedido</button>
   </div>
   <nav class="menu-adm" id="menu">
-    <button data-sec="pedidos" class="ativa">📋 Pedidos<span class="n escondido" id="nNovos"></span></button>
-    <button data-sec="caixa">💵 Caixa</button>
-    <button data-sec="mesa">🧾 Comanda</button>
-    <button type="button" class="menu-mais" id="menuMais">☰ Mais<span class="n escondido" id="nMais">!</span></button>
+    <button data-sec="inicio">Resumo</button>
+    <button data-sec="pedidos" class="ativa">Pedidos<span class="n escondido" id="nNovos"></span></button>
+    <button data-sec="caixa">Caixa</button>
+    <button data-sec="mesa">Comanda</button>
+    <button type="button" class="menu-mais" id="menuMais">Mais<span class="n escondido" id="nMais">!</span></button>
     <div class="menu-extra escondido" id="menuExtra">
-      <button data-sec="cardapio">🛍️ Produtos<span class="n escondido" id="nBaixo"></span></button>
-      <button data-sec="estoque">📦 Estoque<span class="n escondido" id="nEstoque"></span></button>
-      <button data-sec="relatorios">📊 Relatórios</button>
-      <button data-sec="promocoes">🏷️ Promoções</button>
-      <button data-sec="combos">🧰 Combos</button>
-      <button data-sec="config">⚙️ Configurações</button>
+      <button data-sec="cardapio">Produtos<span class="n escondido" id="nBaixo"></span></button>
+      <button data-sec="estoque">Estoque<span class="n escondido" id="nEstoque"></span></button>
+      <button data-sec="relatorios">Relatórios</button>
+      <button data-sec="despesas">Despesas e lucro<span class="n escondido" id="nDesp"></span></button>
+      <button data-sec="promocoes">Promoções</button>
+      <button data-sec="combos">Combos</button>
+      <button data-sec="config">Configurações</button>
     </div>
   </nav>
 
+  <!-- RESUMO (gráficos) -->
+  <section class="sec escondido" id="sec-inicio">
+    <div class="cards-resumo" id="resCards"><p class="vazio">Carregando...</p></div>
+    <div class="grade-resumo">
+      <div class="bloco"><h3 class="titulo-serif">Vendas dos últimos 7 dias</h3><div id="resSemana" class="graf-barras"></div></div>
+      <div class="bloco"><h3 class="titulo-serif">Horário de pico <span class="dica">(últimos 30 dias)</span></h3><div id="resPico" class="graf-barras graf-horas"></div><p class="dica" id="resPicoTxt" style="margin-top:8px"></p></div>
+    </div>
+    <div class="bloco"><h3 class="titulo-serif">Os 5 que mais vendem <span class="dica">(últimos 30 dias)</span></h3><div id="resTop"></div></div>
+  </section>
+
+  <!-- DESPESAS E LUCRO -->
+  <section class="sec escondido" id="sec-despesas">
+    <div class="bloco">
+      <div class="linha-form" style="align-items:center">
+        <h3 class="titulo-serif" style="flex:1">Despesas e lucro</h3>
+        <label style="flex:0 0 auto">Mês <input class="campo" type="month" id="dMes" style="max-width:190px"></label>
+      </div>
+      <div class="cards-resumo" id="dCards"></div>
+      <p class="dica" style="margin-top:8px">Lucro = vendas do mês − despesas pagas no mês − saídas do caixa no mês.</p>
+    </div>
+    <div class="bloco">
+      <h3 class="titulo-serif">Lançar despesa</h3>
+      <div class="grade-form" style="margin-top:8px">
+        <div class="largo"><label>Descrição</label><input class="campo" id="dDesc" maxlength="80" placeholder="Ex.: aluguel, conta de luz, fornecedor..."></div>
+        <div><label>Tipo</label>
+          <select class="campo" id="dCat">
+            <option>Fornecedor / mercadoria</option><option>Aluguel</option><option>Luz / água / internet</option>
+            <option>Funcionário</option><option>Embalagem</option><option>Impostos / taxas</option><option>Manutenção</option><option>Outros</option>
+          </select></div>
+        <div><label>Valor (R$)</label><input class="campo" id="dValor" inputmode="decimal" placeholder="0,00"></div>
+        <div><label>Vencimento</label><input class="campo" type="date" id="dVenc"></div>
+        <div><label class="check" style="margin-top:30px"><input type="checkbox" id="dPago"> Já está paga</label></div>
+      </div>
+      <button class="btn-principal curto" id="dSalvar" style="margin-top:8px">Lançar despesa</button>
+    </div>
+    <div class="bloco"><h3 class="titulo-serif">Despesas do mês</h3><div id="dLista"><p class="vazio">Carregando...</p></div></div>
+  </section>
+
   <!-- PEDIDOS -->
   <section class="sec" id="sec-pedidos">
+    <div class="faixa-atraso escondido" id="faixaAtraso"></div>
     <div class="colunas">
       <div class="coluna"><h3 class="col-titulo novo">Novos <span id="cNovo">0</span></h3><div id="colNovo"></div></div>
       <div class="coluna"><h3 class="col-titulo andamento">Em andamento <span id="cAndamento">0</span></h3><div id="colAndamento"></div></div>
@@ -113,13 +159,13 @@
   <!-- CAIXA: dinheiro na gaveta, entradas e saídas -->
   <section class="sec escondido" id="sec-caixa">
     <div class="bloco escondido so-pedidos" id="blocoContas">
-      <h3 class="titulo-serif">🧾 Contas das mesas</h3>
+      <h3 class="titulo-serif">Contas das mesas</h3>
       <p class="dica" style="margin-top:6px">A conta soma sozinha. Quando o cliente pagar, toque em como ele pagou.</p>
       <div id="listaContas" class="contas-grade"></div>
     </div>
     <div id="caixaConteudo"><p class="vazio">Carregando...</p></div>
     <div class="bloco escondido" id="blocoPrazoCx">
-      <h3 class="titulo-serif">📒 A prazo em aberto</h3>
+      <h3 class="titulo-serif">A prazo em aberto</h3>
       <p class="dica" style="margin-top:6px">Quando o cliente pagar, toque em <strong>Pago</strong> e escolha como ele pagou.</p>
       <div id="listaPrazoCx"></div>
     </div>
@@ -144,7 +190,7 @@
       </div>
     </div>
     <div class="bloco" id="blocoPrazo">
-      <h3>📒 A prazo em aberto</h3>
+      <h3>A prazo em aberto</h3>
       <p class="dica">Pedidos da mesa vendidos a prazo que ainda não foram pagos. Quando o cliente pagar, toque em como ele pagou. Se for em dinheiro, já entra sozinho no caixa aberto.</p>
       <div id="listaPrazo"></div>
     </div>
@@ -229,13 +275,13 @@
     <button class="mesa-barra escondido" id="mesaBarra" type="button"></button>
     <div class="mesa-grade">
       <div class="bloco">
-        <h3 class="titulo-serif">🛍️ Toque no produto</h3>
+        <h3 class="titulo-serif">Toque no produto</h3>
         <input class="campo" id="mesaBusca" placeholder="🔎 Procurar produto (nome ou código)" style="margin-top:10px">
         <div class="mesa-cats" id="mesaCats"></div>
         <div id="mesaCardapio"></div>
       </div>
       <div class="bloco mesa-comanda" id="mesaComanda">
-        <h3 class="titulo-serif">🧾 Comanda</h3>
+        <h3 class="titulo-serif">Comanda</h3>
         <div class="linha-form" style="margin-top:8px">
           <label style="flex:0 0 130px">Mesa <span class="dica">(opcional)</span><input class="campo" id="mesaNum" inputmode="numeric" placeholder="Ex.: 5" maxlength="10"></label>
           <label style="flex:1">Nome do cliente <span class="dica">(opcional)</span><input class="campo" id="mesaNome" maxlength="60"></label>
@@ -262,7 +308,7 @@
 
   <section class="sec escondido" id="sec-estoque">
     <div class="bloco">
-      <h3 class="titulo-serif">📦 Estoque</h3>
+      <h3 class="titulo-serif">Estoque</h3>
       <p class="dica" style="margin-top:6px">Anote quanto tem de cada item do estoque. Em <strong>"Avisar quando ficar em"</strong>, coloque a quantidade em que o painel deve avisar que está acabando. Deixe vazio para não avisar.</p>
       <p class="dica" style="margin-top:6px">🔄 <strong>O estoque baixa sozinho</strong> a cada venda (site e comanda), pelos itens escritos na descrição do produto e pelos extras com o mesmo nome. Em <strong>"Gasta por unidade"</strong>, coloque quanto vai em <u>uma</u> unidade vendida (ex.: 1 caixa, 0,03 kg). Se o pedido for cancelado, volta para o estoque.</p>
       <div id="alertaIngr"></div>
@@ -283,7 +329,7 @@
   <!-- PROMOÇÕES -->
   <section class="sec escondido" id="sec-promocoes">
     <div class="bloco">
-      <h3>🛵 Entrega grátis</h3>
+      <h3>Entrega grátis</h3>
       <label class="chave gratis-chave"><input type="checkbox" id="gratisTodoDia"><span>Entrega grátis todo dia</span></label>
       <p class="dica" id="gratisStatus"></p>
       <details class="gratis-outro">
@@ -297,7 +343,7 @@
       </details>
     </div>
     <div class="bloco">
-      <h3>💜 Desconto no Pix</h3>
+      <h3>Desconto no Pix</h3>
       <p class="dica">Desconto automático quando o cliente escolhe Pix. Use 0 para não dar desconto.</p>
       <div class="linha-form">
         <input class="campo" id="descPix" inputmode="decimal" style="max-width:120px"> <span>%</span>
@@ -305,7 +351,7 @@
       </div>
     </div>
     <div class="bloco">
-      <h3>🎟️ Cupons</h3>
+      <h3>Cupons</h3>
       <div class="linha-form">
         <input class="campo" id="ncCodigo" placeholder="Código (ex.: PROMO10)" style="text-transform:uppercase">
         <input class="campo" id="ncPct" placeholder="%" inputmode="decimal" style="max-width:90px">
@@ -315,7 +361,7 @@
       <div id="listaCupons"></div>
     </div>
     <div class="bloco">
-      <h3>🔥 Preço de oferta</h3>
+      <h3>Preço de oferta</h3>
       <p class="dica">O item aparece no site com o preço antigo riscado e o selo OFERTA.</p>
       <div class="linha-form">
         <select class="campo" id="ofProduto"></select>
@@ -356,7 +402,7 @@
   <!-- CONFIGURAÇÕES -->
   <section class="sec escondido" id="sec-config">
     <div class="bloco">
-      <h3 class="titulo-serif">🔢 Numeração dos pedidos</h3>
+      <h3 class="titulo-serif">Numeração dos pedidos</h3>
       <p style="margin-top:6px">O número de cada pedido é dado pelo <strong>sistema da loja</strong>, em ordem, o mesmo para todos os clientes. Dois pedidos nunca recebem o mesmo número.</p>
       <div class="linha-info"><span>Próximo pedido</span><strong id="cfProximo">Nº 01</strong></div>
       <button class="btn-principal curto" id="cfRecomecar">↺ Recomeçar a numeração do 01</button>
@@ -364,7 +410,7 @@
     </div>
 
     <div class="bloco">
-      <h3 class="titulo-serif">🛵 Taxa de entrega na cidade</h3>
+      <h3 class="titulo-serif">Taxa de entrega na cidade</h3>
       <p class="dica" style="margin-top:6px">Um valor só para todas as entregas na cidade. O cliente escreve rua, número e bairro, e a taxa entra no total. Vale <strong>na hora</strong>. Deixe 0 para ficar "a combinar".</p>
       <div class="linha-form">
         <span>R$</span><input class="campo" id="taxaUnica" inputmode="decimal" placeholder="0,00" style="max-width:130px;flex:0 0 auto">
@@ -404,6 +450,12 @@
         <button class="btn-sec" id="cfNtfyTestar" type="button">Testar aviso</button>
       </div>
 
+      <p style="margin-top:18px;font-weight:800">⏰ Alerta de pedido atrasado</p>
+      <p class="dica">O pedido fica <strong>vermelho</strong> no painel quando passar desse tempo sem ser finalizado. Coloque 0 para não avisar.</p>
+      <div class="linha-form" style="margin-top:6px;align-items:center">
+        <input class="campo" id="cfAlerta" inputmode="numeric" style="max-width:110px" placeholder="30"><span>minutos</span>
+      </div>
+
       <p style="margin-top:18px;font-weight:800">Redes sociais <span class="dica">(deixe em branco se não usar)</span></p>
       <label>📷 Instagram</label>
       <input class="campo" id="cfInsta" placeholder="@sualoja" style="max-width:420px">
@@ -415,9 +467,9 @@
 
 <div class="toast escondido" id="toast"></div>
 
-<script src="config.js?v=p5"></script>
+<script src="config.js?v=p14"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="comum.js?v=p5"></script>
-<script src="admin.js?v=p5"></script>
+<script src="comum.js?v=p14"></script>
+<script src="admin.js?v=p14"></script>
 </body>
 </html>

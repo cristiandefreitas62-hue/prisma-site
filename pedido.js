@@ -7,7 +7,7 @@ function listaMeusPedidos() {
   const meus = ler("meus_pedidos", []);
   if (!meus.length) {
     caixa.innerHTML = `<div class="cartao"><p class="vazio">Você ainda não fez pedidos por este celular.</p>
-      <a class="btn-whats" href="${URL_CATALOGO}" style="background:var(--amarelo);color:#fff">Ver catálogo</a></div>`;
+      <a class="btn-whats" href="${URL_CATALOGO}" style="background:var(--amarelo);color:#03140a">Ver catálogo</a></div>`;
     return;
   }
   caixa.innerHTML = `<h2 style="margin-top:18px">Meus pedidos</h2>` + meus.map(p => `

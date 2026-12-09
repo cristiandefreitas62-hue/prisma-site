@@ -14,7 +14,7 @@ function slug(t) { return String(t).normalize("NFD").replace(/[\u0300-\u036f]/g,
 /* ---------- Qual loja? ----------
    O link da loja é: endereço-do-site/nome-da-loja  (ou endereço-do-site/?loja=nome-da-loja)
    O nome fica guardado no aparelho, então as outras páginas já sabem qual é a loja. */
-const PAGINAS_DO_SITE = ["index", "produto", "carrinho", "pedido", "politica", "admin", "prisma"];
+const PAGINAS_DO_SITE = ["index", "produto", "carrinho", "pedido", "politica", "admin", "prisma", "readme", "manifest", "robots"];
 const LOJA = (() => {
   let s = (new URLSearchParams(location.search).get("loja") || "").toLowerCase().replace(/[^a-z0-9-]/g, "");
   if (!s) {   // link curto: site/nome-da-loja
@@ -64,7 +64,7 @@ function ler(chave, padrao) { try { const v = localStorage.getItem(chaveLocal(ch
 const PAGINA_CLIENTE = !/\/(admin|prisma)(\.html)?\/?$/.test(location.pathname);
 function telaSemLoja(titulo, texto) {
   document.body.className = "";
-  document.body.innerHTML = `<div class="sem-loja"><img src="logo.svg" alt="Prisma"><h1>${esc(titulo)}</h1><p>${esc(texto)}</p><a class="btn-sem-loja" href="admin.html">🔐 Entrar no painel</a></div>`;
+  document.body.innerHTML = `<div class="sem-loja"><img src="logo.svg?v=p14" alt="Prisma"><h1>${esc(titulo)}</h1><p>${esc(texto)}</p><a class="btn-sem-loja" href="admin.html">🔐 Entrar no painel</a></div>`;
 }
 if (PAGINA_CLIENTE && (!LOJA || !configOk)) {
   document.addEventListener("DOMContentLoaded", () => telaSemLoja(
@@ -72,8 +72,7 @@ if (PAGINA_CLIENTE && (!LOJA || !configOk)) {
     configOk ? "Este endereço precisa do link completo da loja. Peça o link para a loja." : "Falta preencher o arquivo de configuração."));
 }
 
-const ICONES = { "Combos": "🔥", "Mais vendidos": "🏆" };
-function iconeCategoria(nome) { return ICONES[nome] || "✦"; }
+function iconeCategoria(nome) { return ""; }
 
 /* Carrega o catálogo da loja (do Supabase) */
 async function carregarDados() {
@@ -87,7 +86,15 @@ async function carregarDados() {
     banco.from("bairros").select("*").order("nome")
   ]);
   if (prods.error || cfg.error) throw (prods.error || cfg.error);
-  if (!cfg.data) { if (PAGINA_CLIENTE) telaSemLoja("Loja não encontrada", "Confira se o link da loja está certo."); throw new Error("LOJA_NAO_ENCONTRADA"); }
+  if (!cfg.data) {
+    if (PAGINA_CLIENTE) {
+      let sit = null;
+      try { sit = (await banco.rpc("situacao_loja", { p_slug: LOJA })).data; } catch (e) {}
+      if (sit === "suspensa") telaSemLoja("Loja temporariamente indisponível", "Os pedidos pelo site estão pausados no momento. Fale direto com a loja.");
+      else telaSemLoja("Loja não encontrada", "Confira se o link da loja está certo.");
+    }
+    throw new Error("LOJA_NAO_ENCONTRADA");
+  }
   const nomes = {};
   (prods.data || []).forEach(p => nomes[p.id] = p);
   const categorias = [];

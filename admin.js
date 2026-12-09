@@ -207,6 +207,9 @@ async function entrarPainel() {
   carregarEstoque();
   clearInterval(timer); timer = setInterval(carregarPedidos, 10000);
   mostrarMensalidade();
+  banco.rpc("registrar_acesso").then(() => {}, () => {});   // avisa a Prisma que a loja entrou
+  mostrarAvisosPrisma();
+  carregarDespesas(true);
   mostrarBotaoSom(); setTimeout(conferirSomLiberado, 500);
 }
 
@@ -225,6 +228,8 @@ $("menu").addEventListener("click", e => {
   if (secaoAtual === "promocoes") carregarPromocoes();
   if (secaoAtual === "combos") carregarCombos();
   if (secaoAtual === "config") carregarConfig();
+  if (secaoAtual === "inicio") carregarResumo();
+  if (secaoAtual === "despesas") carregarDespesas();
   window.scrollTo(0, 0);
 });
 
@@ -261,6 +266,7 @@ function preencherConfig() {
   $("cfHorario").value = cfg.horario || "";
   $("cfInsta").value = cfg.instagram || "";
   $("cfNtfy").value = cfg.ntfy_topico || "";
+  $("cfAlerta").value = cfg.alerta_minutos ?? 30;
   const h = cfg.horarios || {};
   $("cfHorarios").innerHTML = DIAS.map(([k, nome]) => {
     const d = h[k] || { aberto: false, abre: "18:00", fecha: "23:30" };
@@ -305,7 +311,8 @@ $("cfSalvar").onclick = async () => {
     pix_nome: $("cfPixNome").value.trim(), pix_cidade: $("cfPixCidade").value.trim(),
     frase: $("cfFrase").value.trim(), endereco: $("cfEndereco").value.trim(),
     horarios, horario: $("cfHorario").value.trim(), instagram: insta ? "@" + insta : "",
-    ntfy_topico: $("cfNtfy").value.trim().replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64)
+    ntfy_topico: $("cfNtfy").value.trim().replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64),
+    ...("alerta_minutos" in cfg ? { alerta_minutos: Math.max(0, Math.min(600, parseInt($("cfAlerta").value, 10) || 0)) } : {})
   }, "Dados da loja salvos!");
   b.disabled = false;
   preencherConfig();
@@ -438,8 +445,16 @@ document.addEventListener("toggle", e => {
   if (d.open) maisAbertos.add(d.dataset.ped); else maisAbertos.delete(d.dataset.ped);
 }, true);
 
+// pedido atrasado: passou do tempo do alerta e ainda não foi finalizado
+function minutosAtraso(p) {
+  const lim = Number(cfg.alerta_minutos ?? 30);
+  if (!(lim > 0) || (p.status !== "novo" && p.status !== "andamento")) return 0;
+  const min = Math.floor((Date.now() - new Date(p.criado_em)) / 60000);
+  return min >= lim ? min : 0;
+}
 function cartaoPedido(p, chegou) {
   const tel = String(p.telefone).replace(/\D/g, "");
+  const atraso = minutosAtraso(p);
   const whats = "https://wa.me/" + (tel.startsWith("55") ? tel : "55" + tel) + "?text=" + encodeURIComponent(mensagemCliente(p));
   // botões principais (o que a loja usa sempre) e "Mais opções" (o resto, escondido)
   let botoes = "", extras = "";
@@ -468,9 +483,10 @@ function cartaoPedido(p, chegou) {
   if (ativo) extras += `<button class="b-cancelar" data-st="cancelado" data-id="${p.id}">✕ Cancelar pedido</button>`;
   extras += `<button class="b-excluir" data-excluir="${p.id}">🗑 Excluir</button>`;
   botoes += `<div class="mais-opcoes-lista">${extras}</div>`;   // outras opções sempre à mostra
-  return `<div class="ped st-${p.status} ${chegou ? "chegou" : ""}" id="p-${p.id}">
+  return `<div class="ped st-${p.status} ${chegou ? "chegou" : ""} ${atraso ? "atrasado" : ""}" id="p-${p.id}">
     <div class="ped-topo"><span class="ped-num">#${p.numero}</span><span>${hora(p.criado_em)} · <strong>${p.tipo === "entrega" ? "🛵 ENTREGA" : p.tipo === "mesa" ? "🍽️ " + esc(nomeMesa(p.mesa)).toUpperCase() : "🏪 RETIRADA"}</strong></span></div>
     ${p.status === "cancelado" ? `<span class="selo-cancelado">CANCELADO</span>` : p.status === "finalizado" ? `<span class="selo-fim">FINALIZADO</span>` : ""}
+    ${atraso ? `<span class="selo-atrasado">⏰ ATRASADO · ${atraso >= 60 ? Math.floor(atraso / 60) + "h" + String(atraso % 60).padStart(2, "0") : atraso + " min"}</span>` : ""}
     ${p.status === "cancelado" ? "" : String(p.pagamento) === "Pix"
       ? (p.pago ? `<span class="selo-pago">✅ PIX CONCLUÍDO</span>` : `<span class="selo-aguardando">⏳ AGUARDANDO PIX</span>`)
       : (p.pago ? `<span class="selo-pago">✅ PAGO</span>` : String(p.pagamento) === "A prazo" ? `<span class="selo-aguardando">📒 A PRAZO</span>` : "")}
@@ -499,6 +515,9 @@ function desenharPedidos(chegaram = new Set()) {
   $("colAndamento").innerHTML = and.map(p => cartaoPedido(p)).join("") || vazio;
   $("colFim").innerHTML = fim.map(p => cartaoPedido(p)).join("") || vazio;
   $("cNovo").textContent = novo.length; $("cAndamento").textContent = and.length; $("cFim").textContent = fim.length;
+  const atrasados = novo.concat(and).filter(p => minutosAtraso(p)).length;
+  $("faixaAtraso").classList.toggle("escondido", !atrasados);
+  $("faixaAtraso").textContent = `⏰ ${atrasados} pedido${atrasados > 1 ? "s" : ""} passou${atrasados > 1 ? "aram" : ""} de ${cfg.alerta_minutos ?? 30} minutos sem ser finalizado${atrasados > 1 ? "s" : ""}.`;
 }
 
 $("sec-pedidos").addEventListener("click", async e => {
@@ -797,16 +816,20 @@ $("btnNovoProduto").onclick = () => { if (!categorias.length) return aviso("Crie
 $("jpFechar").onclick = fecharProduto;
 $("janelaProduto").addEventListener("click", e => { if (e.target.id === "janelaProduto") fecharProduto(); });
 
-// diminui a foto antes de enviar (máx. 900px, JPG)
+// diminui a foto antes de enviar (máx. 1000px). Salva em WebP (bem mais leve);
+// se o aparelho não souber gerar WebP, salva em JPG.
 function reduzirFoto(arquivo) {
   return new Promise((ok, erro) => {
     const img = new Image();
     img.onload = () => {
-      const max = 900, esc = Math.min(1, max / Math.max(img.width, img.height));
+      const max = 1000, esc = Math.min(1, max / Math.max(img.width, img.height));
       const c = document.createElement("canvas");
       c.width = Math.round(img.width * esc); c.height = Math.round(img.height * esc);
       c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      c.toBlob(b => b ? ok(b) : erro(new Error("foto")), "image/jpeg", 0.82);
+      c.toBlob(b => {
+        if (b && b.type === "image/webp") return ok(b);
+        c.toBlob(j => j ? ok(j) : erro(new Error("foto")), "image/jpeg", 0.82);
+      }, "image/webp", 0.8);
       URL.revokeObjectURL(img.src);
     };
     img.onerror = () => erro(new Error("foto"));
@@ -823,8 +846,9 @@ $("jpFoto").addEventListener("change", async e => {
 $("jpTirarFoto").onclick = () => { fotoNova = null; fotoRemover = true; $("jpFoto").value = ""; mostrarFotoPrev(null); };
 
 async function enviarFoto(blob, id) {
-  const caminho = `${cfg.loja_id}/produtos/${slug(id)}-${Date.now().toString(36)}.jpg`;
-  const { error } = await banco.storage.from("fotos").upload(caminho, blob, { contentType: "image/jpeg", upsert: true });
+  const webp = blob.type === "image/webp";
+  const caminho = `${cfg.loja_id}/produtos/${slug(id)}-${Date.now().toString(36)}.${webp ? "webp" : "jpg"}`;
+  const { error } = await banco.storage.from("fotos").upload(caminho, blob, { contentType: webp ? "image/webp" : "image/jpeg", upsert: true, cacheControl: "31536000" });
   if (error) throw error;
   return banco.storage.from("fotos").getPublicUrl(caminho).data.publicUrl;
 }
@@ -1518,7 +1542,7 @@ async function carregarCaixa() {
 
   if (!caixaAtual) {
     box.innerHTML = `<div class="bloco caixa-abrir">
-        <h3 class="titulo-serif">💵 Abrir o caixa</h3>
+        <h3 class="titulo-serif">Abrir o caixa</h3>
         <p class="dica" style="margin-top:6px">Abra o caixa no começo do expediente. Coloque quanto dinheiro tem na gaveta para troco.</p>
         <div class="linha-form" style="margin-top:10px">
           <label style="flex:0 0 220px">Dinheiro para troco (R$)<input class="campo" id="cxInicial" inputmode="decimal" placeholder="Ex.: 100,00"></label>
@@ -1746,7 +1770,7 @@ async function carregarCaixa() {
         *{box-sizing:border-box}
         body{font:12px/1.4 Arial,Helvetica,sans-serif;color:#111;margin:0}
         h1{font-size:20px;margin:0}
-        h2{font-size:14px;margin:18px 0 6px;border-bottom:2px solid #a93bff;padding-bottom:3px}
+        h2{font-size:14px;margin:18px 0 6px;border-bottom:2px solid #16a34a;padding-bottom:3px}
         .sub{color:#555;margin:2px 0 10px}
         .cards{display:flex;flex-wrap:wrap;gap:8px}
         .card{border:1px solid #ccc;border-radius:6px;padding:6px 10px;min-width:120px}
@@ -1880,8 +1904,8 @@ $("listaContas").addEventListener("click", async e => {
   abrir(!!ler("menu_mais", false));
   botao.onclick = () => abrir(extra.classList.contains("escondido"));
   // avisa no "Mais" quando o estoque está acabando
-  const marcar = () => $("nMais").classList.toggle("escondido", $("nEstoque").classList.contains("escondido") && $("nBaixo").classList.contains("escondido"));
-  ["nEstoque", "nBaixo"].forEach(id => new MutationObserver(marcar).observe($(id), { attributes: true, attributeFilter: ["class"] }));
+  const marcar = () => $("nMais").classList.toggle("escondido", ["nEstoque", "nBaixo", "nDesp"].every(id => $(id).classList.contains("escondido")));
+  ["nEstoque", "nBaixo", "nDesp"].forEach(id => new MutationObserver(marcar).observe($(id), { attributes: true, attributeFilter: ["class"] }));
   marcar();
 })();
 
@@ -1949,3 +1973,190 @@ $("listaContas").addEventListener("click", async e => {
     w.document.close();
   };
 })();
+
+
+
+/* =========================================================
+   RESUMO COM GRÁFICOS (aba 📈 Resumo)
+   ========================================================= */
+const umDia = 86400000;
+const meiaNoite = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
+const curto = v => v >= 1000 ? "R$ " + (v / 1000).toFixed(1).replace(".", ",") + "mil" : "R$ " + Math.round(v);
+
+async function carregarResumo() {
+  const hoje0 = meiaNoite(new Date());
+  const desde = new Date(hoje0.getTime() - 29 * umDia);
+  const { data, error } = await banco.from("pedidos").select("criado_em,total,itens,status")
+    .gte("criado_em", desde.toISOString()).neq("status", "cancelado").limit(5000);
+  if (deuErro(error)) return;
+  const ps = (data || []).map(p => Object.assign(p, { t: new Date(p.criado_em) }));
+  const entre = (a, b) => ps.filter(p => p.t >= a && p.t < b);
+  const soma = l => l.reduce((s, p) => s + Number(p.total), 0);
+  const amanha0 = new Date(hoje0.getTime() + umDia), ontem0 = new Date(hoje0.getTime() - umDia);
+  const hoje = entre(hoje0, amanha0), ontem = entre(ontem0, hoje0);
+  const dias = [];
+  for (let i = 6; i >= 0; i--) {
+    const a = new Date(hoje0.getTime() - i * umDia), l = entre(a, new Date(a.getTime() + umDia));
+    dias.push({ a, v: soma(l), n: l.length });
+  }
+  const v7 = dias.reduce((s, d) => s + d.v, 0), n7 = dias.reduce((s, d) => s + d.n, 0);
+  const vh = soma(hoje), vo = soma(ontem);
+  const comp = vo > 0 ? Math.round((vh - vo) / vo * 100) : null;
+  const card = (rot, val, sub, cls, subCls) => `<div class="card-r ${cls || ""}"><div class="rot">${rot}</div><div class="val">${val}</div>${sub ? `<div class="sub ${subCls || ""}">${sub}</div>` : ""}</div>`;
+  $("resCards").innerHTML =
+    card("Vendas hoje", dinheiro(vh), comp === null ? "ontem: " + dinheiro(vo) : (comp >= 0 ? "▲ " : "▼ ") + Math.abs(comp) + "% em relação a ontem", "dest", comp === null ? "" : comp >= 0 ? "sobe" : "desce") +
+    card("Pedidos hoje", hoje.length, "ontem: " + ontem.length) +
+    card("Valor médio por pedido", dinheiro(n7 ? v7 / n7 : 0), "nos últimos 7 dias") +
+    card("Vendas em 7 dias", dinheiro(v7), n7 + " pedidos");
+
+  // vendas por dia
+  const nomesDia = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+  const maxD = Math.max(1, ...dias.map(d => d.v));
+  $("resSemana").innerHTML = dias.map((d, i) => `<div class="col ${d.v === maxD && d.v > 0 ? "top" : ""}" title="${dinheiro(d.v)} · ${d.n} pedidos">
+      <span class="vl">${d.v ? curto(d.v) : ""}</span><div class="bar" style="height:${d.v / maxD * 100}%"></div>
+      <span class="lb">${i === 6 ? "hoje" : nomesDia[d.a.getDay()]}</span></div>`).join("");
+
+  // horário de pico
+  const porHora = Array(24).fill(0);
+  ps.forEach(p => porHora[p.t.getHours()]++);
+  const usadas = porHora.map((n, h) => ({ h, n })).filter(x => x.n);
+  if (!usadas.length) { $("resPico").innerHTML = `<p class="vazio" style="width:100%">Ainda sem pedidos para mostrar.</p>`; $("resPicoTxt").textContent = ""; }
+  else {
+    const de = Math.min(...usadas.map(x => x.h)), ate = Math.max(...usadas.map(x => x.h));
+    const maxH = Math.max(...porHora), pico = porHora.indexOf(maxH);
+    const horas = []; for (let h = de; h <= ate; h++) horas.push(h);
+    $("resPico").innerHTML = horas.map(h => `<div class="col ${h === pico ? "top" : ""}" title="${porHora[h]} pedidos">
+        <span class="vl">${porHora[h] || ""}</span><div class="bar" style="height:${porHora[h] / maxH * 100}%"></div><span class="lb">${h}h</span></div>`).join("");
+    $("resPicoTxt").innerHTML = `🔥 O horário mais movimentado é das <strong>${pico}h às ${pico + 1}h</strong>.`;
+  }
+
+  // mais vendidos
+  const cont = {};
+  ps.forEach(p => (p.itens || []).forEach(i => {
+    const c = cont[i.nome] || (cont[i.nome] = { qtd: 0, valor: 0 });
+    c.qtd += Number(i.qtd) || 0; c.valor += (Number(i.preco) || 0) * (Number(i.qtd) || 0);
+  }));
+  const top = Object.entries(cont).sort((a, b) => b[1].qtd - a[1].qtd).slice(0, 5);
+  const maxT = top.length ? top[0][1].qtd : 1;
+  $("resTop").innerHTML = top.length ? top.map(([nome, c], i) => `<div class="top-linha">
+      <div class="tl"><span><strong>${i + 1}º</strong> ${esc(nome)}</span><span class="dica">${c.qtd} vendidos · <strong style="color:var(--branco)">${dinheiro(c.valor)}</strong></span></div>
+      <div class="barra-bg"><i style="width:${Math.max(4, c.qtd / maxT * 100)}%"></i></div></div>`).join("")
+    : `<p class="vazio">Ainda sem vendas nos últimos 30 dias.</p>`;
+}
+
+
+/* =========================================================
+   DESPESAS E LUCRO (aba 💸)
+   ========================================================= */
+let despesas = [];
+const doisD = n => String(n).padStart(2, "0");
+const dataISO = d => d.getFullYear() + "-" + doisD(d.getMonth() + 1) + "-" + doisD(d.getDate());
+const dataBR = iso => { const [a, m, d] = String(iso).split("-"); return d + "/" + m; };
+
+async function carregarDespesas(soAviso) {
+  const hojeS = dataISO(new Date());
+  if (!$("dMes").value) $("dMes").value = hojeS.slice(0, 7);
+  if (!$("dVenc").value) $("dVenc").value = hojeS;
+  const [a, m] = $("dMes").value.split("-").map(Number);
+  const ini = new Date(a, m - 1, 1), fim = new Date(a, m, 1);
+  const iniS = dataISO(ini), fimS = dataISO(fim);
+
+  // aviso no menu: contas vencidas ou vencendo hoje
+  const av = await banco.from("despesas").select("id", { count: "exact", head: true }).eq("pago", false).lte("vencimento", hojeS);
+  if (!av.error) { $("nDesp").textContent = av.count; $("nDesp").classList.toggle("escondido", !av.count); }
+  if (soAviso) return;
+
+  const [d, pv, cx] = await Promise.all([
+    banco.from("despesas").select("*").or(`and(vencimento.gte.${iniS},vencimento.lt.${fimS}),and(pago_em.gte.${iniS},pago_em.lt.${fimS}),and(pago.eq.false,vencimento.lt.${iniS})`).order("vencimento"),
+    banco.from("pedidos").select("total").neq("status", "cancelado").gte("criado_em", ini.toISOString()).lt("criado_em", fim.toISOString()).limit(20000),
+    banco.from("caixa_movimentos").select("valor").eq("tipo", "saida").gte("criado_em", ini.toISOString()).lt("criado_em", fim.toISOString())
+  ]);
+  if (d.error) {
+    $("dLista").innerHTML = /despesas|relation|schema cache/i.test(d.error.message)
+      ? `<p class="vazio">Falta rodar a <strong>atualização 3</strong> no Supabase.</p>` : `<p class="vazio">Não deu para carregar. Confira a internet.</p>`;
+    return;
+  }
+  despesas = d.data || [];
+  const vendas = (pv.data || []).reduce((s, p) => s + Number(p.total), 0);
+  const saidas = (cx.data || []).reduce((s, x) => s + Number(x.valor), 0);
+  const pagasMes = despesas.filter(x => x.pago && x.pago_em >= iniS && x.pago_em < fimS);
+  const gastos = pagasMes.reduce((s, x) => s + Number(x.valor), 0);
+  const abertas = despesas.filter(x => !x.pago);
+  const aPagar = abertas.reduce((s, x) => s + Number(x.valor), 0);
+  const vencidas = abertas.filter(x => x.vencimento < hojeS).length;
+  const lucro = vendas - gastos - saidas;
+  const card = (rot, val, sub, cls) => `<div class="card-r ${cls || ""}"><div class="rot">${rot}</div><div class="val">${val}</div>${sub ? `<div class="sub">${sub}</div>` : ""}</div>`;
+  $("dCards").innerHTML =
+    card("Vendas do mês", dinheiro(vendas), "pedidos não cancelados") +
+    card("Despesas pagas", dinheiro(gastos), pagasMes.length + " conta" + (pagasMes.length === 1 ? "" : "s")) +
+    card("Saídas do caixa", dinheiro(saidas), "retiradas e compras pelo caixa") +
+    card(lucro >= 0 ? "Lucro do mês" : "Prejuízo do mês", dinheiro(Math.abs(lucro)), vendas ? Math.round(lucro / vendas * 100) + "% das vendas" : "", lucro >= 0 ? "lucro dest" : "prejuizo") +
+    card("Falta pagar", dinheiro(aPagar), vencidas ? `⚠️ ${vencidas} vencida${vencidas > 1 ? "s" : ""}` : "nenhuma vencida");
+
+  $("dLista").innerHTML = despesas.length ? despesas.map(x => {
+    const st = x.pago ? `<span class="selo-d pago">✅ Paga ${x.pago_em ? dataBR(x.pago_em) : ""}</span>`
+      : x.vencimento < hojeS ? `<span class="selo-d venc">⚠️ Vencida ${dataBR(x.vencimento)}</span>`
+      : x.vencimento === hojeS ? `<span class="selo-d venc">Vence hoje</span>` : `<span class="selo-d aberta">Vence ${dataBR(x.vencimento)}</span>`;
+    return `<div class="desp" data-id="${x.id}">
+      <div class="d-info"><strong>${esc(x.descricao)}</strong><br><span class="dica">${esc(x.categoria)}</span></div>
+      ${st}<span class="d-val">${dinheiro(x.valor)}</span>
+      <span class="acoes-mini">${x.pago ? `<button class="mini" data-d="desfazer">↩ Desfazer</button>` : `<button class="mini sal" data-d="pagar">✅ Paguei</button>`}
+      <button class="mini del" data-d="apagar">Apagar</button></span></div>`;
+  }).join("") : `<p class="vazio">Nenhuma despesa neste mês. Lance aqui em cima.</p>`;
+}
+$("dMes").addEventListener("change", () => carregarDespesas());
+
+$("dSalvar").onclick = async () => {
+  const descricao = $("dDesc").value.trim();
+  const valor = parseFloat(String($("dValor").value).replace(/\s|R\$/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", "."));
+  if (!descricao) return aviso("Escreva o que é a despesa.", true);
+  if (!(valor > 0)) return aviso("Coloque o valor da despesa.", true);
+  if (!$("dVenc").value) return aviso("Escolha a data de vencimento.", true);
+  const pago = $("dPago").checked, hojeS = dataISO(new Date());
+  $("dSalvar").disabled = true;
+  const { error } = await banco.from("despesas").insert({ descricao, categoria: $("dCat").value, valor, vencimento: $("dVenc").value, pago, pago_em: pago ? hojeS : null });
+  $("dSalvar").disabled = false;
+  if (deuErro(error)) return;
+  $("dDesc").value = ""; $("dValor").value = ""; $("dPago").checked = false;
+  aviso("Despesa lançada!");
+  carregarDespesas();
+};
+
+$("dLista").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-d]"); if (!b) return;
+  const id = Number(b.closest("[data-id]").dataset.id);
+  const x = despesas.find(d => d.id === id); if (!x) return;
+  let r;
+  if (b.dataset.d === "pagar") r = await banco.from("despesas").update({ pago: true, pago_em: dataISO(new Date()) }).eq("id", id);
+  if (b.dataset.d === "desfazer") r = await banco.from("despesas").update({ pago: false, pago_em: null }).eq("id", id);
+  if (b.dataset.d === "apagar") { if (!confirmar(`Apagar "${x.descricao}"?`)) return; r = await banco.from("despesas").delete().eq("id", id); }
+  if (r && deuErro(r.error)) return;
+  carregarDespesas();
+});
+
+
+
+/* =========================================================
+   AVISOS DA PRISMA no painel da loja (loja suspensa e recados)
+   ========================================================= */
+async function mostrarAvisosPrisma() {
+  if (lojaInfo && lojaInfo.suspensa) {
+    const w = (C.MENSALIDADE || {}).WHATSAPP;
+    $("faixaSuspensa").innerHTML = `<span>⛔ <strong>Sua loja está suspensa${lojaInfo.motivo_suspensao === "atraso" ? " por mensalidade atrasada" : ""}.</strong> O catálogo está fora do ar para os clientes. ${lojaInfo.motivo_suspensao === "atraso" ? "Assim que o pagamento for confirmado, ele volta sozinho." : ""}</span>
+      ${w ? `<a class="btn-sec" target="_blank" href="${linkWhats("Olá! Sou da " + lojaInfo.nome + " e minha loja está suspensa. Pode me ajudar?", w)}">💬 Falar com a Prisma</a>` : ""}`;
+    $("faixaSuspensa").classList.remove("escondido");
+  }
+  try {
+    const { data } = await banco.rpc("meus_recados");
+    const fechados = ler("recados_fechados", []);
+    const lista = (data || []).filter(r => !fechados.includes(r.id));
+    $("faixaRecados").innerHTML = lista.map(r => `<div class="faixa-recado" data-recado="${r.id}">
+        <span><strong>Recado da Prisma:</strong> ${esc(r.texto)}</span><button class="btn-sec" data-fechar-recado="${r.id}">Ok, entendi</button></div>`).join("");
+  } catch (e) {}
+}
+$("faixaRecados").addEventListener("click", e => {
+  const b = e.target.closest("[data-fechar-recado]"); if (!b) return;
+  const id = Number(b.dataset.fecharRecado);
+  guardar("recados_fechados", ler("recados_fechados", []).concat(id).slice(-50));
+  b.closest(".faixa-recado").remove();
+});

@@ -1,10 +1,10 @@
-/* Prisma — cores, fontes e medidas (all black, creme e roxo neon).
+/* Prisma — cores, fontes e medidas (all black, creme e verde neon).
    Para mudar uma cor ou fonte do sistema inteiro, troque aqui. */
 :root{
-  --preto:#000000; --preto2:#0c0b0e; --preto3:#1c1a21;
-  --amarelo:#a93bff; --amarelo2:#d2a8ff; --amarelo-texto:#c47bff;   /* "amarelo" aqui é o roxo neon (nome antigo das variáveis) */
-  --branco:#f3ebdd; --cinza:#b3aa9b; --cinza2:#e9e1d3;
-  --verde:#25d366; --vermelho:#e5484d;
+  --preto:#000000; --preto2:#0e0f11; --preto3:#24262b;
+  --amarelo:#39ff6e; --amarelo2:#a8ffc2; --amarelo-texto:#6dff94;   /* "amarelo" aqui é o VERDE NEON (nome antigo das variáveis) */
+  --branco:#f3ebdd; --cinza:#b5ab9a; --cinza2:#e8dfcd;
+  --verde:#39ff6e; --vermelho:#e5484d; --azul:#cbbd9f; --azul-claro:#f3ebdd;
   --raio:14px;
   --fonte-titulo:"Cormorant Garamond",Georgia,serif;    /* títulos */
   --fonte-texto:"Times New Roman",Times,serif;          /* resto do texto */

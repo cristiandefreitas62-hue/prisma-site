@@ -1,0 +1,151 @@
+/* Prisma — acabamento elegante (alta classe).
+   Fica por último: refina o visual de todas as páginas sem mudar nada do funcionamento.
+   Ideia: preto profundo, creme como cor principal, verde neon só em detalhes finos. */
+:root{
+  --preto:#000; --preto2:#070707; --preto3:#161616;
+  --linha:rgba(243,235,221,.10); --linha-forte:rgba(243,235,221,.22);
+  --creme:#f3ebdd; --neon:#39ff6e;
+  --raio:6px;
+}
+body{background:#000;color:var(--creme);letter-spacing:.15px;-webkit-font-smoothing:antialiased}
+::selection{background:var(--neon);color:#000}
+
+/* títulos: serifados, finos, mais espaço */
+h1,h2,h3,h4,.marca,.marca-mini{font-weight:600;letter-spacing:.6px}
+.marca{font-size:46px;font-weight:600;text-shadow:none;color:var(--creme)}
+.marca-mini{color:var(--creme)!important}
+
+/* botões: creme com letra preta, cantos discretos, letras espaçadas */
+button,.btn-principal,.btn-meus,.btn-painel,.btn-sec,.btn-voltar,.btn-sacola-mini,.btn-sem-loja,.btn-whats,.bt-receber{
+  border-radius:4px!important;letter-spacing:1.4px;text-transform:uppercase;font-size:12.5px!important;font-weight:700;transition:background .2s,color .2s,box-shadow .2s,border-color .2s}
+.btn-principal,.btn-meus,.btn-sacola-mini,.btn-sem-loja,.bt-receber,.mini.sal,.btn-add,.add-ctrl .mais-add{
+  background:var(--creme)!important;color:#000!important;border:1px solid var(--creme)!important}
+.btn-principal:hover,.btn-meus:hover,.btn-sem-loja:hover,.bt-receber:hover,.btn-add:hover{box-shadow:0 0 0 1px var(--neon),0 0 22px -6px var(--neon)}
+.btn-painel,.btn-sec,.btn-voltar,.fechar,.b-print,.b-excluir,.b-despagar,.mini.del{
+  background:transparent!important;color:var(--creme)!important;border:1px solid var(--linha-forte)!important}
+.btn-painel:hover,.btn-sec:hover,.btn-voltar:hover{border-color:var(--neon)!important;color:var(--neon)!important}
+.btn-whats,.b-finalizar,.b-pago,.cx-colocar{background:transparent!important;color:var(--neon)!important;border:1px solid var(--neon)!important}
+.btn-add{width:42px;height:42px;font-size:22px!important;font-weight:400;letter-spacing:0;border-radius:50%!important}
+
+/* campos */
+.campo,input[type=search],input[type=text],input[type=email],input[type=password],input[type=number],input[type=date],select,textarea{
+  background:#050505!important;border:1px solid var(--linha-forte)!important;border-radius:4px!important;color:var(--creme)!important}
+.campo:focus,input:focus,select:focus,textarea:focus{outline:none;border-color:var(--neon)!important;box-shadow:0 0 0 3px rgba(57,255,110,.12)}
+
+/* ---------- CATÁLOGO ---------- */
+.topo{background:#000!important;background-image:radial-gradient(ellipse at 80% -10%,rgba(57,255,110,.10),transparent 60%)!important;
+  border-bottom:1px solid var(--linha)!important;box-shadow:none!important;padding:26px 20px 26px}
+.topo::after{content:"";display:block;max-width:900px;margin:22px auto 0;height:1px;background:linear-gradient(90deg,transparent,var(--neon),transparent);opacity:.55}
+.topo img,.topo img.logo-prisma{border:1px solid var(--linha-forte)!important;border-radius:8px!important;box-shadow:0 0 40px -12px rgba(57,255,110,.45)!important}
+.frase,.topo p{color:var(--cinza);font-style:italic}
+.status-loja{background:transparent!important;border:1px solid var(--linha-forte);border-radius:99px;text-transform:uppercase;letter-spacing:1.6px;font-size:11px!important}
+.status-loja::before{background:var(--neon)!important;box-shadow:0 0 8px var(--neon)}
+
+.cats{background:rgba(0,0,0,.92)!important;backdrop-filter:blur(8px);border-bottom:1px solid var(--linha)!important;padding:4px 12px!important}
+.cats a{background:transparent!important;color:var(--cinza)!important;border-radius:0!important;padding:14px 12px!important;margin-right:4px!important;
+  text-transform:uppercase;letter-spacing:1.8px;font-size:11.5px!important;font-weight:600!important;border-bottom:1px solid transparent}
+.cats a.ativa,.cats a:hover{color:var(--creme)!important;border-bottom-color:var(--neon)}
+
+.busca input{padding:14px 16px!important}
+.secao h2{background:none!important;color:var(--creme)!important;transform:none!important;padding:0!important;border-radius:0!important;
+  font-size:32px!important;font-style:italic;font-weight:500;margin:38px 0 16px!important;display:flex!important;align-items:center;gap:14px;width:100%}
+.secao h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--linha-forte),transparent)}
+
+.item,.produto,.card-item,.lista-produtos>div{border-radius:6px!important}
+.item{background:#050505!important;border:1px solid var(--linha)!important;transition:border-color .2s}
+.item:hover{border-color:rgba(57,255,110,.35)!important}
+.item h3,.item .nome,.item-nome{color:var(--creme)!important;text-transform:none;font-size:19px!important;font-family:var(--fonte-titulo);font-weight:600;letter-spacing:.4px}
+.preco,.item .preco,.produto-preco{color:var(--neon)!important;font-weight:600;letter-spacing:.4px}
+.selo-top{background:transparent!important;color:var(--neon)!important;border:1px solid rgba(57,255,110,.45);text-transform:uppercase;letter-spacing:1.4px;font-size:9.5px!important;border-radius:2px!important}
+.selo-oferta{background:transparent!important;color:var(--creme)!important;border:1px solid var(--creme);border-radius:2px!important;letter-spacing:1.4px;font-size:9.5px!important}
+
+.barra-sacola a,.barra-sacola button{background:var(--creme)!important;color:#000!important;border-radius:4px!important;text-transform:uppercase;letter-spacing:1.6px;font-size:13px}
+.topo-mini{border-bottom:1px solid var(--linha)!important}
+.opcao{border-radius:4px!important}
+.opcao.marcada{background:rgba(57,255,110,.06)!important;color:var(--creme)!important;border-color:var(--neon)!important}
+.passos button.atual,.etapas li.feita .bola{background:var(--creme)!important;color:#000!important}
+.aviso-add{background:var(--creme)!important;color:#000!important;border-radius:4px!important;letter-spacing:1px}
+.sem-loja img{border-radius:10px!important;box-shadow:0 0 50px -14px rgba(57,255,110,.55)!important}
+
+/* ---------- PAINEL DA LOJA ---------- */
+.menu-adm{background:rgba(0,0,0,.94)!important;backdrop-filter:blur(8px);border-bottom:1px solid var(--linha)!important;padding:4px 14px!important;gap:2px!important}
+.menu-adm button,.menu-mais{background:transparent!important;color:var(--cinza)!important;border-radius:0!important;padding:16px 14px!important;
+  border-bottom:1px solid transparent!important;font-size:11.5px!important;letter-spacing:1.8px}
+.menu-adm button.ativa,.menu-adm button:hover{background:transparent!important;color:var(--creme)!important;border-bottom-color:var(--neon)!important}
+.bloco,.card-r,.ped,.painel-p,.card-p,.loja-card,.prosp{background:#050505!important;border:1px solid var(--linha)!important;border-radius:6px!important;box-shadow:none}
+.ped{border-left:2px solid var(--neon)!important}
+.bloco h3,.painel-p h2{color:var(--creme)!important;font-family:var(--fonte-titulo);font-size:21px!important;font-weight:600;letter-spacing:.5px}
+.card-r .rot,.card-p .rot{text-transform:uppercase;letter-spacing:1.6px;font-size:10.5px!important;color:var(--cinza)}
+.card-r .val,.card-p .val{font-family:var(--fonte-titulo);font-weight:600!important;font-size:32px!important}
+.card-r.dest,.card-p.destaque{border-color:rgba(57,255,110,.45)!important;box-shadow:inset 0 1px 0 rgba(57,255,110,.5),0 0 40px -22px var(--neon)!important}
+.card-r.dest .val,.card-p.destaque .val{color:var(--neon)!important}
+.graf-barras .bar,.graf12 .bar{border-radius:2px 2px 0 0!important;background:linear-gradient(180deg,rgba(57,255,110,.95),rgba(57,255,110,.25))!important}
+#resPico .bar{background:linear-gradient(180deg,var(--creme),rgba(243,235,221,.2))!important}
+.graf-barras .col.top .bar,.graf12 .col.atual .bar{box-shadow:0 0 18px -2px rgba(57,255,110,.7)!important}
+#resPico .col.top .bar{box-shadow:0 0 18px -2px rgba(243,235,221,.6)!important}
+.barra-bg,.top-linha .barra-bg{height:3px!important;background:var(--preto3)!important}
+.barra-bg i,.top-linha .barra-bg i,.barra-h{background:linear-gradient(90deg,rgba(57,255,110,.35),var(--neon))!important}
+.caixa-saldo{background:#050505!important;border:1px solid var(--linha);border-bottom:1px solid var(--neon)!important;border-radius:6px!important}
+.caixa-saldo strong{color:var(--creme)!important;font-family:var(--fonte-titulo);font-weight:600}
+.faixa-recado,.faixa-mensalidade{background:#050505!important;border:1px solid rgba(57,255,110,.35)!important;border-radius:6px!important}
+.toast{background:var(--creme)!important;color:#000!important;border-radius:4px!important;letter-spacing:1px}
+.chave input:checked{background:var(--neon)!important;box-shadow:0 0 12px -2px var(--neon)}
+.chip-rapido.marcado,.chip-cat.marcado,.mesa-aba.on{background:transparent!important;color:var(--neon)!important;border-color:var(--neon)!important}
+.janela{border:1px solid var(--linha-forte)!important;border-radius:8px!important}
+
+/* ---------- PAINEL PRISMA ---------- */
+.lateral{background:#000!important;border-right:1px solid var(--linha)!important}
+.lateral .marca-lat{border-bottom:1px solid var(--linha)!important}
+.lateral .marca-lat img{border-radius:8px!important;box-shadow:0 0 26px -6px rgba(57,255,110,.5)!important}
+.lateral .marca-lat b{font-weight:600;letter-spacing:6px!important;font-size:24px!important}
+.lateral .marca-lat small{text-transform:uppercase;letter-spacing:2.4px;font-size:9.5px!important}
+.item-menu{border-radius:0!important;text-transform:uppercase;letter-spacing:1.8px;font-size:11.5px!important;font-weight:600!important;padding:14px 14px!important;
+  box-shadow:none!important;border-left:1px solid transparent}
+.item-menu .ic{display:none}
+.item-menu:hover{background:transparent!important;color:var(--creme)!important}
+.item-menu.ativa{background:linear-gradient(90deg,rgba(57,255,110,.08),transparent)!important;color:var(--creme)!important;border-left-color:var(--neon)}
+.item-menu .cont{background:transparent!important;border:1px solid var(--linha-forte);letter-spacing:0;font-size:10.5px!important}
+.item-menu .cont.alerta-n{color:var(--neon)!important;border-color:var(--neon)}
+.lateral .rodape-lat{border-top:1px solid var(--linha)!important}
+.cab h1{font-weight:500!important;font-size:46px!important;font-style:italic}
+.cab p{letter-spacing:.3px}
+.lin{border-bottom:1px solid var(--linha)!important}
+.selo{border-radius:2px!important;text-transform:uppercase;letter-spacing:1.3px;font-size:9.5px!important;background:transparent!important;border:1px solid currentColor}
+.selo.hoje{color:var(--neon)!important}
+.selo.plano{color:var(--creme)!important}
+.filtro-chips button{border-radius:2px!important}
+.filtro-chips button.on{background:transparent!important;color:var(--neon)!important;border-color:var(--neon)!important}
+.login,.caixa-login,.tela-login{max-width:400px}
+.preco .preco-antigo{color:var(--cinza)!important;font-weight:400;margin-right:8px}
+.selo-oferta{margin-left:8px;vertical-align:middle}
+.aviso-som,.faixa-alarme{background:#0b0303!important;border:1px solid rgba(229,72,77,.7)!important;border-radius:6px!important;color:var(--creme)!important}
+.faixa-suspensa{background:#0b0303!important;border:1px solid rgba(229,72,77,.6)!important;border-radius:6px!important}
+.faixa-alarme strong{letter-spacing:.5px}
+.dica{font-weight:400!important;font-style:italic;color:var(--cinza)!important;font-family:var(--fonte-texto)}
+
+/* ---------- INÍCIO DA LOJA: estilo minimalista (opção D) ---------- */
+body.inicio-d .topo{background:#000!important;padding:16px 22px 44px!important;text-align:center;border-bottom:1px solid var(--linha)!important}
+body.inicio-d .topo::after{display:none}
+body.inicio-d .topo-acoes{justify-content:space-between;max-width:900px}
+body.inicio-d .topo-acoes a{background:transparent!important;border:0!important;color:var(--cinza)!important;padding:4px 0!important;min-height:0;font-size:10px!important;letter-spacing:2.4px;font-weight:400!important}
+body.inicio-d .topo-inner{flex-direction:column;gap:0;margin-top:46px}
+body.inicio-d .topo img{width:34px!important;height:34px!important;border:0!important;box-shadow:none!important;border-radius:0!important;background:transparent;margin-bottom:26px}
+body.inicio-d .marca{font-family:var(--fonte-texto)!important;font-size:22px!important;font-weight:400!important;text-transform:uppercase;letter-spacing:7px;line-height:1.5}
+body.inicio-d .slogan{font-family:var(--fonte-titulo);font-style:italic;font-size:17px;color:var(--cinza);margin-top:14px}
+body.inicio-d .slogan::after{content:"";display:block;width:36px;height:1px;background:var(--neon);margin:26px auto 0}
+body.inicio-d .status-loja{border:0!important;padding:0!important;margin-top:22px;font-size:10px!important;letter-spacing:2.6px;color:var(--cinza)}
+body.inicio-d .status-loja::before{width:5px!important;height:5px!important;box-shadow:none!important}
+
+/* ---------- PÁGINA DO PRODUTO E JANELAS ---------- */
+.pagina-cartao,.janela{background:#050505!important;border:1px solid var(--linha)!important;border-top:1px solid var(--neon)!important;border-radius:8px!important}
+.janela{border-radius:10px 10px 0 0!important}
+.pagina-cartao h1,.pagina-cartao h2,.janela h2,#itemNome{color:var(--creme)!important;font-weight:500!important;font-size:34px;font-style:italic}
+.abas-item button,.abas button{background:transparent!important;color:var(--cinza)!important;border:1px solid var(--linha)!important}
+.abas-item button.ativa,.abas button.ativa,.abas-item button.on,.abas button.on{background:var(--creme)!important;color:#000!important;border-color:var(--creme)!important}
+
+/* ---------- COLUNAS DE PEDIDOS ---------- */
+.coluna,.col-pedidos{background:#050505!important;border:1px solid var(--linha)!important;border-radius:6px!important}
+.col-titulo{font-family:var(--fonte-titulo);font-size:22px!important;font-weight:600;color:var(--creme)!important}
+.col-titulo.novos,.col-titulo.novo{color:var(--neon)!important}
+.b-andamento{background:var(--creme)!important;color:#000!important}
+footer#rodape{border-top:1px solid var(--linha)!important}

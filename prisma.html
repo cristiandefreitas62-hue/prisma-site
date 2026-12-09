@@ -6,29 +6,29 @@
 <meta name="robots" content="noindex">
 <title>Painel Prisma</title>
 <meta name="theme-color" content="#000000">
-<link rel="icon" href="icone.png">
+<link rel="icon" href="icone.png?v=p14">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="variables.css?v=p5">
-<link rel="stylesheet" href="style.css?v=p5">
-<link rel="stylesheet" href="admin.css?v=p5">
+<link rel="stylesheet" href="variables.css?v=p14">
+<link rel="stylesheet" href="style.css?v=p14">
+<link rel="stylesheet" href="admin.css?v=p14">
 <style>
   body{padding:0;background:var(--preto)}
   .app{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
   /* menu lateral */
   .lateral{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px;padding:22px 14px;
-    background:linear-gradient(180deg,#08070b 0%,#000000 100%);border-right:1px solid #241f2c}
-  .lateral .marca-lat{display:flex;align-items:center;gap:10px;padding:0 8px 18px;border-bottom:1px solid #241f2c;margin-bottom:10px}
-  .lateral .marca-lat img{width:44px;height:44px;border-radius:12px;box-shadow:0 0 18px rgba(169,59,255,.4)}
+    background:linear-gradient(180deg,#060607 0%,#000000 100%);border-right:1px solid #1c1e22}
+  .lateral .marca-lat{display:flex;align-items:center;gap:10px;padding:0 8px 18px;border-bottom:1px solid #1c1e22;margin-bottom:10px}
+  .lateral .marca-lat img{width:44px;height:44px;border-radius:12px;box-shadow:0 0 18px rgba(57,255,110,.4)}
   .lateral .marca-lat b{display:block;font-family:var(--fonte-titulo);font-size:28px;letter-spacing:2px;color:var(--branco);line-height:1}
   .lateral .marca-lat small{color:var(--cinza);font-size:12px}
   .item-menu{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-radius:12px;background:transparent;
     color:var(--cinza);font-weight:600;font-size:15px;text-align:left;transition:.15s}
-  .item-menu:hover{background:#121017;color:var(--branco)}
-  .item-menu.ativa{background:rgba(169,59,255,.14);color:var(--branco);box-shadow:inset 3px 0 0 var(--amarelo)}
+  .item-menu:hover{background:#17181b;color:var(--branco)}
+  .item-menu.ativa{background:rgba(57,255,110,.14);color:var(--branco);box-shadow:inset 3px 0 0 var(--amarelo)}
   .item-menu .ic{width:22px;text-align:center;font-size:17px}
   .item-menu .cont{margin-left:auto;background:var(--preto3);color:var(--branco);border-radius:99px;font-size:12px;padding:1px 8px}
-  .item-menu .cont.alerta-n{background:var(--amarelo);color:#fff}
-  .lateral .rodape-lat{margin-top:auto;padding:14px 8px 0;border-top:1px solid #241f2c;font-size:12px;color:var(--cinza);word-break:break-all}
+  .item-menu .cont.alerta-n{background:var(--amarelo);color:#03140a}
+  .lateral .rodape-lat{margin-top:auto;padding:14px 8px 0;border-top:1px solid #1c1e22;font-size:12px;color:var(--cinza);word-break:break-all}
   .lateral .rodape-lat button{margin-top:10px;width:100%}
   /* conteúdo */
   main.principal{padding:28px clamp(16px,3vw,40px) 60px;min-width:0;max-width:1240px;margin:0;width:100%}
@@ -36,26 +36,26 @@
   .cab h1{font-family:var(--fonte-titulo);font-size:42px;letter-spacing:1px;color:var(--branco);line-height:1}
   .cab p{color:var(--cinza);margin-top:4px}
   .cards-p{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:22px}
-  .card-p{background:linear-gradient(160deg,#121017,#0a090d);border:1px solid #2a2433;border-radius:18px;padding:18px}
+  .card-p{background:linear-gradient(160deg,#17181b,#0d0e10);border:1px solid #26282d;border-radius:18px;padding:18px}
   .card-p .rot{color:var(--cinza);font-size:13px;font-weight:600}
   .card-p .val{font-size:28px;font-weight:800;color:var(--branco);margin-top:6px}
   .card-p .sub{color:var(--cinza);font-size:12px;margin-top:2px}
-  .card-p.destaque{border-color:rgba(169,59,255,.55);box-shadow:0 0 26px -10px rgba(169,59,255,.7)}
+  .card-p.destaque{border-color:rgba(57,255,110,.55);box-shadow:0 0 26px -10px rgba(57,255,110,.7)}
   .card-p.destaque .val{color:var(--amarelo-texto)}
   .duas-col{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-  .painel-p{background:#0a090d;border:1px solid #2a2433;border-radius:18px;padding:18px;margin-bottom:14px}
+  .painel-p{background:#0d0e10;border:1px solid #26282d;border-radius:18px;padding:18px;margin-bottom:14px}
   .painel-p h2{font-size:17px;color:var(--branco);margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-  .lin{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #221e29}
+  .lin{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #1c1e22}
   .lin:last-child{border-bottom:0}
   .lin .nm{font-weight:700;color:var(--branco)}
   .lin .dc{color:var(--cinza);font-size:13px}
-  .barra-bg{height:6px;border-radius:99px;background:#221e29;margin-top:6px;overflow:hidden}
-  .barra-bg i{display:block;height:100%;background:linear-gradient(90deg,#7a2bff,#c47bff);border-radius:99px}
+  .barra-bg{height:6px;border-radius:99px;background:#1c1e22;margin-top:6px;overflow:hidden}
+  .barra-bg i{display:block;height:100%;background:linear-gradient(90deg,#1fd65a,#8dffb0);border-radius:99px}
   .selo{display:inline-block;font-size:11px;font-weight:800;padding:2px 9px;border-radius:99px;letter-spacing:.3px}
   .selo.ok{background:#10251b;color:#6fe3a6}.selo.off{background:#2a1212;color:#ff8a8a}
-  .selo.plano{background:rgba(169,59,255,.16);color:var(--amarelo-texto)}
-  .selo.hoje{background:var(--amarelo);color:#fff}.selo.atras{background:#2a1212;color:#ff8a8a}
-  .loja-card{background:#0a090d;border:1px solid #2a2433;border-radius:18px;padding:16px 18px;margin-bottom:12px;
+  .selo.plano{background:rgba(243,235,221,.16);color:var(--azul-claro)}
+  .selo.hoje{background:var(--amarelo);color:#03140a}.selo.atras{background:#2a1212;color:#ff8a8a}
+  .loja-card{background:#0d0e10;border:1px solid #26282d;border-radius:18px;padding:16px 18px;margin-bottom:12px;
     display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}
   .loja-card.desl{opacity:.6}
   .loja-card h3{font-size:18px;color:var(--branco);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -67,20 +67,21 @@
   .loja-card .bts .mini{width:100%;text-align:center;text-decoration:none;padding:9px 10px}
   .busca-p{max-width:340px}
   .tabela-p{width:100%;border-collapse:collapse}
-  .tabela-p th,.tabela-p td{padding:11px 8px;border-bottom:1px solid #221e29;text-align:left;font-size:14px}
+  .tabela-p th,.tabela-p td{padding:11px 8px;border-bottom:1px solid #1c1e22;text-align:left;font-size:14px}
   .tabela-p th{color:var(--cinza);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
   .tabela-p .dir{text-align:right;white-space:nowrap}
   .vazio-p{color:var(--cinza);text-align:center;padding:30px 10px}
   .selo.pago{background:#10251b;color:#6fe3a6}
-  .bt-receber{background:var(--amarelo);color:#fff;border-radius:10px;padding:7px 12px;font-weight:700;font-size:13px;margin-left:6px}
+  .selo.parada{background:#2a1212;color:#ff8a8a}.selo.ativo{background:#10251b;color:#6fe3a6}.selo.morno{background:#2a2312;color:#ffd27a}
+  .bt-receber{background:var(--amarelo);color:#03140a;border-radius:10px;padding:7px 12px;font-weight:700;font-size:13px;margin-left:6px}
   .bt-receber.desf{background:var(--preto3);color:var(--cinza)}
-  .hist td{background:#060509;color:var(--cinza);font-size:13px}
+  .hist td{background:#08090a;color:var(--cinza);font-size:13px}
   .topo-movel{display:none}
   @media(max-width:860px){
     .app{grid-template-columns:1fr}
     .lateral{position:fixed;left:0;top:0;bottom:0;width:260px;z-index:60;transform:translateX(-100%);transition:transform .2s}
     .lateral.aberta{transform:none;box-shadow:0 0 40px rgba(0,0,0,.7)}
-    .topo-movel{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid #241f2c;position:sticky;top:0;background:#000000;z-index:50}
+    .topo-movel{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid #1c1e22;position:sticky;top:0;background:#000000;z-index:50}
     .topo-movel img{width:34px;height:34px;border-radius:9px}
     .topo-movel b{font-family:var(--fonte-titulo);font-size:24px;letter-spacing:1.5px;color:var(--branco)}
     .topo-movel button{margin-left:auto;background:var(--preto3);color:var(--branco);border-radius:10px;padding:8px 12px;font-size:18px}
@@ -91,22 +92,56 @@
     .loja-card .bts{flex-direction:row;flex-wrap:wrap;min-width:0}
     .loja-card .bts .mini{width:auto;flex:1}
   }
+  .selo.susp{background:#3a0f12;color:#ff9b9b}.selo.teste{background:#1f2a12;color:#d6f28a}
+  .meta{margin-top:10px}.meta .tl{display:flex;justify-content:space-between;font-size:13px;color:var(--cinza)}
+  .meta .barra-bg{height:8px}
+  .graf12{display:flex;align-items:flex-end;gap:6px;height:200px;padding-top:20px}
+  .graf12 .col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+  .graf12 .bar{width:100%;max-width:40px;border-radius:7px 7px 2px 2px;background:linear-gradient(180deg,#8dffb0,#1fd65a);min-height:2px}
+  .graf12 .vl{font-size:10px;color:var(--cinza);margin-bottom:3px;white-space:nowrap}
+  .graf12 .lb{font-size:11px;color:var(--cinza);margin-top:5px}
+  .graf12 .col.atual .bar{box-shadow:0 0 14px rgba(57,255,110,.8)}
+  .nota{padding:10px 0;border-bottom:1px solid #1c1e22;display:flex;gap:10px;justify-content:space-between}
+  .nota:last-child{border-bottom:0}.nota small{color:var(--cinza);display:block}
+  .prosp{background:#0d0e10;border:1px solid #26282d;border-radius:14px;padding:14px 16px;margin-bottom:10px;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
+  .prosp.retornar{border-color:rgba(57,255,110,.7);box-shadow:0 0 18px -8px rgba(57,255,110,.9)}
+  .prosp h3{font-size:17px;color:var(--branco)}.prosp .inf{color:var(--cinza);font-size:13px;margin-top:3px}
+  .prosp .bts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  .prosp select{max-width:190px;padding:8px}
+  .filtro-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+  .filtro-chips button{background:#17181b;color:var(--cinza);border:1px solid #26282d;border-radius:99px;padding:7px 13px;font-weight:600;font-size:13px}
+  .filtro-chips button.on{background:var(--amarelo);color:#03140a;border-color:var(--amarelo)}
+  .recado-lin{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #1c1e22;flex-wrap:wrap}
+  .recado-lin:last-child{border-bottom:0}
+  .lojas-check{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;margin-top:8px}
+  @media(max-width:860px){.prosp{grid-template-columns:1fr}.prosp .bts{justify-content:flex-start}}
+  .graf12 .bar{background:linear-gradient(180deg,#4be39a,#16a862)}
+  .graf12 .col.atual .bar{box-shadow:0 0 14px rgba(34,211,122,.8)}
+  .meta .barra-bg i{background:linear-gradient(90deg,#16a862,#22d37a)}
+  .item-menu.ativa{background:rgba(57,255,110,.14)}
 </style>
+<link rel="stylesheet" href="elegante.css?v=p14">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icone-192.png">
 </head>
 <body>
 
 <div class="topo-movel escondido" id="topoMovel">
-  <img src="logo.svg" alt=""><b>PRISMA</b>
+  <img src="logo.svg?v=p14" alt=""><b>PRISMA</b>
   <button id="abrirMenu" aria-label="Abrir menu">☰</button>
 </div>
 
 <div class="app escondido" id="app">
   <aside class="lateral" id="lateral">
-    <div class="marca-lat"><img src="logo.svg" alt=""><div><b>PRISMA</b><small>Painel Prisma</small></div></div>
+    <div class="marca-lat"><img src="logo.svg?v=p14" alt=""><div><b>PRISMA</b><small>Painel Prisma</small></div></div>
     <button class="item-menu ativa" data-sec="geral"><span class="ic">✦</span>Visão geral</button>
     <button class="item-menu" data-sec="lojas"><span class="ic">🏪</span>Lojas<span class="cont" id="nLojas">0</span></button>
     <button class="item-menu" data-sec="nova"><span class="ic">➕</span><span id="txtNova">Nova loja</span></button>
     <button class="item-menu" data-sec="mensalidades"><span class="ic">💳</span>Mensalidades<span class="cont escondido" id="nVence"></span></button>
+    <button class="item-menu" data-sec="financeiro"><span class="ic">📊</span>Financeiro</button>
+    <button class="item-menu" data-sec="prospects"><span class="ic">👥</span>Possíveis clientes<span class="cont escondido" id="nRetornar"></span></button>
+    <button class="item-menu" data-sec="recados"><span class="ic">📣</span>Recados</button>
+    <button class="item-menu" data-sec="ajustes"><span class="ic">⚙️</span>Ajustes</button>
     <a class="item-menu" id="linkDemo" href="demo" target="_blank" style="text-decoration:none"><span class="ic">🎬</span>Loja demonstração</a>
     <a class="item-menu" href="https://prisma-site-a9z.pages.dev" target="_blank" style="text-decoration:none"><span class="ic">🌐</span>Site da Prisma</a>
     <div class="rodape-lat"><span id="meuEmail"></span><button class="btn-sec" id="sair">Sair</button></div>
@@ -118,9 +153,15 @@
       <div class="cab"><div><h1>Visão geral</h1><p id="saudacao">Olá!</p></div></div>
       <div class="cards-p" id="cardsGeral"></div>
       <div class="duas-col">
-        <div class="painel-p"><h2>📅 Próximos vencimentos</h2><div id="listaVenc"></div></div>
-        <div class="painel-p"><h2>🔥 Lojas mais movimentadas no mês</h2><div id="listaTop"></div></div>
+        <div class="painel-p"><h2>Próximos vencimentos</h2><div id="listaVenc"></div></div>
+        <div class="painel-p"><h2>Lojas mais movimentadas no mês</h2><div id="listaTop"></div></div>
       </div>
+      <div class="duas-col">
+        <div class="painel-p"><h2>Metas da Prisma <button class="btn-link" style="font-size:13px" onclick="irPara('ajustes')">mudar metas</button></h2><div id="painelMetas"></div></div>
+        <div class="painel-p"><h2>Lojas em teste grátis</h2><div id="listaTestes"></div></div>
+      </div>
+      <div class="painel-p escondido" id="painelRetornar"><h2>Possíveis clientes para retornar</h2><div id="listaRetornar"></div></div>
+      <div class="painel-p"><h2>Último acesso das lojas <span class="dica" style="font-weight:400">quando a dona entrou no painel</span></h2><div id="listaAcesso"></div></div>
     </section>
 
     <!-- LOJAS -->
@@ -149,6 +190,9 @@
               <option value="catalogo">Catálogo (roupas, presentes, auto peças, lojas em geral)</option>
             </select></div>
           <div><label class="check" style="margin-top:30px"><input type="checkbox" id="lAtiva" checked> Loja no ar</label></div>
+          <div><label>Teste grátis até <span class="dica">(vazio = sem teste)</span></label><input class="campo" type="date" id="lTeste"></div>
+          <div><label>Dono(a) da loja</label><input class="campo" id="lDono" maxlength="60" placeholder="Nome de quem cuida da loja"></div>
+          <div><label>WhatsApp do dono(a)</label><input class="campo" id="lTel" inputmode="tel" placeholder="(16) 99999-9999"></div>
           <div class="largo"><label>E-mails que entram no painel da loja <span class="dica">(um por linha)</span></label><textarea class="campo" id="lEmails" rows="2"></textarea></div>
         </div>
         <p class="dica" id="lLink"></p>
@@ -167,14 +211,102 @@
       <div class="cards-p" id="cardsMens"></div>
       <div class="painel-p" style="overflow-x:auto"><table class="tabela-p" id="tabelaMens"></table></div>
     </section>
+    <!-- FICHA DA LOJA -->
+    <section class="secp escondido" id="sec-ficha">
+      <div class="cab"><div><h1 id="fTitulo">Ficha</h1><p id="fSub"></p></div>
+        <button class="btn-sec" onclick="irPara('lojas')">← Voltar para Lojas</button></div>
+      <div class="painel-p">
+        <div class="linha-form" style="flex-wrap:wrap;gap:8px;margin-bottom:12px">
+          <button class="btn-principal curto" id="fCobrar">💬 Cobrar mensalidade</button>
+          <button class="btn-sec" id="fSuspender">⛔ Suspender loja</button>
+          <button class="btn-sec" id="fEditar">✏️ Editar loja</button>
+          <a class="btn-sec" id="fPainel" style="text-decoration:none">🔐 Abrir painel da loja</a>
+        </div>
+        <h2>Dados do cliente</h2>
+        <div class="grade-form">
+          <div><label>Dono(a)</label><input class="campo" id="fDono" maxlength="60"></div>
+          <div><label>WhatsApp</label><input class="campo" id="fTel" inputmode="tel" placeholder="(16) 99999-9999"></div>
+          <div><label>CNPJ ou CPF</label><input class="campo" id="fDoc" maxlength="20"></div>
+          <div><label>Cliente desde</label><input class="campo" type="date" id="fInicio"></div>
+          <div class="largo"><label>Endereço</label><input class="campo" id="fEnd" maxlength="160"></div>
+          <div class="largo"><label>Observações</label><textarea class="campo" id="fObs" rows="2" maxlength="1000"></textarea></div>
+        </div>
+        <button class="btn-principal curto" id="fSalvar">Salvar ficha</button>
+      </div>
+      <div class="painel-p">
+        <h2>Anotações</h2>
+        <p class="dica">O que foi conversado, combinado ou pedido. Fica guardado com a data.</p>
+        <div class="linha-form" style="margin-top:8px"><textarea class="campo" id="fNota" rows="2" maxlength="1000" placeholder="Ex.: pediu para mudar a foto do banner; combinamos visita dia 15..."></textarea></div>
+        <button class="btn-sec" id="fAddNota" style="margin-top:6px">➕ Anotar</button>
+        <div id="fNotas" style="margin-top:10px"></div>
+      </div>
+    </section>
+
+    <!-- FINANCEIRO -->
+    <section class="secp escondido" id="sec-financeiro">
+      <div class="cab"><div><h1>Financeiro</h1><p>Quanto a Prisma recebeu em cada mês.</p></div></div>
+      <div class="cards-p" id="cardsFin"></div>
+      <div class="painel-p"><h2>Recebido nos últimos 12 meses</h2><div class="graf12" id="graf12"></div></div>
+      <div class="painel-p"><h2>Mensalidades em atraso</h2><div id="listaAtraso"></div></div>
+    </section>
+
+    <!-- POSSÍVEIS CLIENTES -->
+    <section class="secp escondido" id="sec-prospects">
+      <div class="cab"><div><h1>Possíveis clientes</h1><p>Comércios que você está procurando. Não esqueça de voltar em ninguém.</p></div></div>
+      <details class="painel-p" id="pForm">
+        <summary style="cursor:pointer;font-weight:700;color:var(--branco)" id="pFormTit">➕ Adicionar comércio</summary>
+        <div class="grade-form" style="margin-top:12px">
+          <div><label>Nome do comércio</label><input class="campo" id="pNome" maxlength="80"></div>
+          <div><label>Segmento</label><input class="campo" id="pSeg" maxlength="40" placeholder="Lanchonete, roupas, doceria..."></div>
+          <div><label>Com quem falar</label><input class="campo" id="pContato" maxlength="60"></div>
+          <div><label>WhatsApp</label><input class="campo" id="pTel" inputmode="tel"></div>
+          <div><label>Cidade</label><input class="campo" id="pCidade" maxlength="40" placeholder="Ituverava"></div>
+          <div><label>Situação</label><select class="campo" id="pSit"></select></div>
+          <div><label>Próximo contato</label><input class="campo" type="date" id="pProx"></div>
+          <div class="largo"><label>Observações</label><textarea class="campo" id="pObs" rows="2" maxlength="600"></textarea></div>
+        </div>
+        <div class="linha-form"><button class="btn-principal curto" id="pSalvar">Salvar</button><button class="btn-sec escondido" id="pCancelar">Cancelar edição</button></div>
+      </details>
+      <div class="filtro-chips" id="pFiltros"></div>
+      <div id="pLista"></div>
+    </section>
+
+    <!-- RECADOS -->
+    <section class="secp escondido" id="sec-recados">
+      <div class="cab"><div><h1>Recados</h1><p>O recado aparece no topo do painel das lojas até a dona tocar em "Ok, entendi".</p></div></div>
+      <div class="painel-p">
+        <label>Recado</label>
+        <textarea class="campo" id="rTexto" rows="3" maxlength="400" placeholder="Ex.: Novidade! Agora o painel tem gráficos na aba Resumo ✦"></textarea>
+        <label class="check" style="margin-top:8px"><input type="checkbox" id="rTodas" checked> Mandar para todas as lojas</label>
+        <div class="lojas-check escondido" id="rLojas"></div>
+        <button class="btn-principal curto" id="rEnviar" style="margin-top:10px">📣 Enviar recado</button>
+      </div>
+      <div class="painel-p"><h2>Recados enviados</h2><div id="rLista"></div></div>
+    </section>
+
+    <!-- AJUSTES -->
+    <section class="secp escondido" id="sec-ajustes">
+      <div class="cab"><div><h1>Ajustes</h1><p>Regras e metas da Prisma.</p></div></div>
+      <div class="painel-p">
+        <h2>Suspensão automática por atraso</h2>
+        <p class="dica">Se a mensalidade passar desse número de dias sem pagamento, o catálogo da loja sai do ar sozinho (o painel da dona continua abrindo, com um aviso). Quando você marcar "Recebi", a loja volta sozinha. Coloque 0 para nunca suspender sozinho.</p>
+        <div class="linha-form" style="margin-top:8px;align-items:center"><input class="campo" id="aDias" inputmode="numeric" style="max-width:110px"><span>dias depois do vencimento</span></div>
+        <h2 style="margin-top:18px">Metas</h2>
+        <div class="grade-form">
+          <div><label>Meta de lojas pagando</label><input class="campo" id="aMetaLojas" inputmode="numeric" placeholder="Ex.: 20"></div>
+          <div><label>Meta de recebimento por mês (R$)</label><input class="campo" id="aMetaRec" inputmode="decimal" placeholder="Ex.: 2000"></div>
+        </div>
+        <button class="btn-principal curto" id="aSalvar">Salvar ajustes</button>
+      </div>
+    </section>
   </main>
 </div>
 
 <div class="toast escondido" id="toast"></div>
 
-<script src="config.js?v=p5"></script>
+<script src="config.js?v=p14"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="comum.js?v=p5"></script>
-<script src="prisma.js?v=p5"></script>
+<script src="comum.js?v=p14"></script>
+<script src="prisma.js?v=p14"></script>
 </body>
 </html>
