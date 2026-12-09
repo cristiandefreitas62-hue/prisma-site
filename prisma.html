@@ -142,9 +142,7 @@
     <button class="item-menu" data-sec="prospects"><span class="ic">👥</span>Possíveis clientes<span class="cont escondido" id="nRetornar"></span></button>
     <button class="item-menu" data-sec="recados"><span class="ic">📣</span>Recados</button>
     <button class="item-menu" data-sec="ajustes"><span class="ic">⚙️</span>Ajustes</button>
-    <a class="item-menu" id="linkDemo" href="demo" target="_blank" style="text-decoration:none"><span class="ic">🎬</span>Demo lanchonete</a>
-    <a class="item-menu" href="demo-moda" target="_blank" style="text-decoration:none"><span class="ic">👗</span>Demo loja de roupas</a>
-    <a class="item-menu" href="demo-autopecas" target="_blank" style="text-decoration:none"><span class="ic">🔧</span>Demo autopeças</a>
+    <button class="item-menu" data-sec="demos"><span class="ic">🎬</span>Demonstrações</button>
     <a class="item-menu" href="https://prisma-site-a9z.pages.dev" target="_blank" style="text-decoration:none"><span class="ic">🌐</span>Site da Prisma</a>
     <div class="rodape-lat"><span id="meuEmail"></span><button class="btn-sec" id="sair">Sair</button></div>
   </aside>
@@ -292,6 +290,34 @@
     </section>
 
     <!-- AJUSTES -->
+    <!-- DEMONSTRAÇÕES -->
+    <section class="secp escondido" id="sec-demos">
+      <div class="cab"><div><h1>Demonstrações</h1><p>Lojas de exemplo para mostrar a possíveis clientes.</p></div></div>
+      <div class="grade-demos">
+        <div class="painel-p demo-card">
+          <small class="demo-tipo">Pedidos com preparo</small>
+          <h2>Lanchonete</h2>
+          <p class="dica">Cardápio com tirar itens, extras, combos e "combina com". Serve para lanchonete, doceria, marmitaria, açaí…</p>
+          <p class="demo-link" data-demo="demo"></p>
+          <div class="linha-form"><a class="btn-principal curto" data-abrir="demo" target="_blank">Abrir</a><button class="btn-sec" data-copiar="demo">Copiar link</button><button class="btn-sec" data-enviar="demo">WhatsApp</button></div>
+        </div>
+        <div class="painel-p demo-card">
+          <small class="demo-tipo">Catálogo</small>
+          <h2>Loja de roupas</h2>
+          <p class="dica">Vitrine em grade de fotos, com marca, tamanho e cor. Serve para roupas, calçados, acessórios, presentes…</p>
+          <p class="demo-link" data-demo="demo-moda"></p>
+          <div class="linha-form"><a class="btn-principal curto" data-abrir="demo-moda" target="_blank">Abrir</a><button class="btn-sec" data-copiar="demo-moda">Copiar link</button><button class="btn-sec" data-enviar="demo-moda">WhatsApp</button></div>
+        </div>
+        <div class="painel-p demo-card">
+          <small class="demo-tipo">Catálogo</small>
+          <h2>Autopeças</h2>
+          <p class="dica">Vitrine com marca, código e "serve em", e busca pelo carro. Serve para autopeças, ferragens, eletrônicos…</p>
+          <p class="demo-link" data-demo="demo-autopecas"></p>
+          <div class="linha-form"><a class="btn-principal curto" data-abrir="demo-autopecas" target="_blank">Abrir</a><button class="btn-sec" data-copiar="demo-autopecas">Copiar link</button><button class="btn-sec" data-enviar="demo-autopecas">WhatsApp</button></div>
+        </div>
+      </div>
+    </section>
+
     <section class="secp escondido" id="sec-ajustes">
       <div class="cab"><div><h1>Ajustes</h1><p>Regras e metas da Prisma.</p></div></div>
       <div class="painel-p">

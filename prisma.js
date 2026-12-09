@@ -766,3 +766,17 @@ $("aSalvar").onclick = async () => {
 };
 
 iniciar();
+
+/* ---------- Demonstrações: abrir, copiar link e mandar no WhatsApp ---------- */
+(() => {
+  const link = s => base + s;
+  const nomes = { "demo": "lanchonete", "demo-moda": "loja de roupas", "demo-autopecas": "autopeças" };
+  document.querySelectorAll("[data-demo]").forEach(p => p.textContent = link(p.dataset.demo));
+  document.querySelectorAll("[data-abrir]").forEach(a => a.href = link(a.dataset.abrir));
+  document.querySelectorAll("[data-copiar]").forEach(b => b.onclick = () =>
+    navigator.clipboard.writeText(link(b.dataset.copiar)).then(() => aviso("Link copiado!"), () => prompt("Copie o link:", link(b.dataset.copiar))));
+  document.querySelectorAll("[data-enviar]").forEach(b => b.onclick = () => {
+    const txt = `Olá! 😊 Veja como fica o catálogo da sua loja com a Prisma (exemplo de ${nomes[b.dataset.enviar]}):\n${link(b.dataset.enviar)}\n\nO cliente escolhe, faz o pedido e você recebe tudo organizado no seu painel.`;
+    window.open(linkWhats(txt, ""), "_blank");
+  });
+})();

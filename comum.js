@@ -114,9 +114,9 @@ async function carregarDados() {
   let catCombos = null;
   if (combosAtivos.length) {
     catCombos = ({
-      nome: "Combos",
+      nome: (info && info.data && info.data.modelo === "catalogo") ? "Kits" : "Combos",
       itens: combosAtivos.map(c => ({
-        tipo: "combo", id: c.id, nome: "Combo " + c.nome,
+        tipo: "combo", id: c.id, nome: ((info && info.data && info.data.modelo === "catalogo") ? "Kit " : "Combo ") + c.nome,
         desc: c.descricao || c.itens.map(x => x.qtd + "x " + (nomes[x.produto_id] ? nomes[x.produto_id].nome : "item")).join(" + "),
         preco: Number(c.preco), precoAntigo: null, opcoes: false, foto: null, maisVendido: false,
         esgotado: c.itens.some(x => !nomes[x.produto_id] || nomes[x.produto_id].em_falta || (nomes[x.produto_id].estoque !== null && nomes[x.produto_id].estoque < x.qtd))

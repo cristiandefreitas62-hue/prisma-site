@@ -184,3 +184,12 @@ footer#rodape{border-top:1px solid var(--linha)!important}
 .chips-loja button.on{border-color:var(--neon)!important;color:var(--neon)!important;box-shadow:0 0 0 1px var(--neon) inset}
 .vitrine-loja .produto-foto{max-height:460px;object-fit:contain;background:#0b0b0b}
 .produto-selos{display:flex;gap:8px;flex-wrap:wrap}
+
+/* Painel Prisma: demonstrações */
+.grade-demos{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.demo-card{display:flex;flex-direction:column;gap:6px;margin:0!important}
+.demo-tipo{text-transform:uppercase;letter-spacing:2px;font-size:10px;color:var(--neon)}
+.demo-card h2{font-style:italic;font-size:28px!important;margin:0!important}
+.demo-link{font-size:13px;color:var(--cinza);word-break:break-all;margin-top:auto;padding-top:8px}
+.demo-card .linha-form{margin-top:6px}
+.demo-card a.btn-principal{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}

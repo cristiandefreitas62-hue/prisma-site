@@ -227,6 +227,7 @@ async function entrarPainel() {
   }
   $("nomeLojaPainel").textContent = lojaInfo.nome;
   document.body.classList.toggle("modelo-catalogo", lojaInfo.modelo === "catalogo");
+  trocarPalavraCombo(document.querySelector('#menu [data-sec="combos"]')); trocarPalavraCombo($("sec-combos"));
   document.title = "Painel | " + lojaInfo.nome;
   if (minhasLojas.length > 1) {
     const sel = $("selLoja");
@@ -303,7 +304,6 @@ function preencherConfig() {
   $("cfEndereco").value = cfg.endereco || "";
   $("cfHorario").value = cfg.horario || "";
   $("cfInsta").value = cfg.instagram || "";
-  $("cfNtfy").value = cfg.ntfy_topico || "";
   $("cfAlerta").value = cfg.alerta_minutos ?? 30;
   const h = cfg.horarios || {};
   $("cfHorarios").innerHTML = DIAS.map(([k, nome]) => {
@@ -356,7 +356,6 @@ $("cfSalvar").onclick = async () => {
     pix_nome: $("cfPixNome").value.trim(), pix_cidade: $("cfPixCidade").value.trim(),
     frase: $("cfFrase").value.trim(), endereco: $("cfEndereco").value.trim(),
     horarios, horario: $("cfHorario").value.trim(), instagram: insta ? "@" + insta : "",
-    ...(await salvarTopico($("cfNtfy").value.trim().replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64))),
     ...("alerta_minutos" in cfg ? { alerta_minutos: Math.max(0, Math.min(600, parseInt($("cfAlerta").value, 10) || 0)) } : {})
   }, "Dados da loja salvos!");
   b.disabled = false;
@@ -1205,6 +1204,7 @@ async function carregarCombos() {
       <div class="dica">${c.itens.map(i => `${i.qtd}x ${esc(nomeDe(i.produto_id))}`).join(" + ")}${c.descricao ? " — " + esc(c.descricao) : ""}</div>
     </div>`).join("") || `<p class="vazio">Nenhum combo criado ainda.</p>`;
   desenharItensCombo();
+  trocarPalavraCombo($("sec-combos"));
 }
 function desenharItensCombo() {
   const precoDe = id => { const p = produtos.find(x => x.id === id); return p ? Number(p.preco) : 0; };
@@ -1227,22 +1227,22 @@ $("cbAddItem").onclick = () => {
 function limparCombo() {
   editandoCombo = null; itensCombo = [];
   ["cbNome", "cbPreco", "cbDesc"].forEach(k => $(k).value = "");
-  $("cbTitulo").textContent = "Novo combo"; $("cbCancelar").classList.add("escondido"); $("cbErro").textContent = "";
+  $("cbTitulo").textContent = kit("Novo combo"); $("cbCancelar").classList.add("escondido"); $("cbErro").textContent = "";
   desenharItensCombo();
 }
 $("cbCancelar").onclick = limparCombo;
 $("cbSalvar").onclick = async () => {
   const nome = $("cbNome").value.trim(), preco = num($("cbPreco").value);
   $("cbErro").textContent = "";
-  if (!nome) return $("cbErro").textContent = "Dê um nome ao combo.";
+  if (!nome) return $("cbErro").textContent = kit("Dê um nome ao combo.");
   if (isNaN(preco) || preco < 0) return $("cbErro").textContent = "Preço inválido.";
-  if (!itensCombo.length) return $("cbErro").textContent = "Coloque pelo menos um item no combo.";
+  if (!itensCombo.length) return $("cbErro").textContent = kit("Coloque pelo menos um item no combo.");
   const dados = { nome, preco, descricao: $("cbDesc").value.trim(), itens: itensCombo };
   const { error } = editandoCombo
     ? await banco.from("combos").update(dados).eq("id", editandoCombo)
     : await banco.from("combos").insert(Object.assign({ id: (slug(nome) || "combo") + "-" + Date.now().toString(36) }, dados));
   if (deuErro(error)) return;
-  aviso(editandoCombo ? "Combo atualizado!" : `Combo ${nome} criado! Já aparece no site.`);
+  aviso(kit(editandoCombo ? "Combo atualizado!" : `Combo ${nome} criado! Já aparece no site.`));
   limparCombo(); carregarCombos();
 };
 $("listaCombos").addEventListener("click", async e => {
@@ -1251,11 +1251,11 @@ $("listaCombos").addEventListener("click", async e => {
   if (b.dataset.acao === "editar") {
     editandoCombo = id; itensCombo = c.itens.map(i => ({ ...i }));
     $("cbNome").value = c.nome; $("cbPreco").value = String(c.preco).replace(".", ","); $("cbDesc").value = c.descricao || "";
-    $("cbTitulo").textContent = "Editando combo " + c.nome; $("cbCancelar").classList.remove("escondido");
+    $("cbTitulo").textContent = kit("Editando combo " + c.nome); $("cbCancelar").classList.remove("escondido");
     desenharItensCombo(); window.scrollTo({ top: 0, behavior: "smooth" });
   }
   if (b.dataset.acao === "apagar") {
-    if (!confirmar(`Apagar o combo ${c.nome}?`)) return;
+    if (!confirmar(kit(`Apagar o combo ${c.nome}?`))) return;
     if (!deuErro((await banco.from("combos").delete().eq("id", id)).error)) { aviso("Combo apagado"); carregarCombos(); }
   }
 });
@@ -2000,12 +2000,12 @@ $("listaContas").addEventListener("click", async e => {
   if ($("qrGerar")) $("qrGerar").onclick = gerar;
 
   // aviso no celular (ntfy)
-  $("cfNtfyGerar").onclick = () => {
+  if ($("cfNtfyGerar")) $("cfNtfyGerar").onclick = () => {
     const rnd = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, "0")).join("");
     $("cfNtfy").value = "prisma-" + (LOJA || "loja") + "-" + rnd;
     aviso("Código criado. Agora toque em Salvar dados 👇");
   };
-  $("cfNtfyTestar").onclick = async () => {
+  if ($("cfNtfyTestar")) $("cfNtfyTestar").onclick = async () => {
     const t = $("cfNtfy").value.trim();
     if (!t) return aviso("Primeiro gere o código.", true);
     try {
@@ -2232,3 +2232,16 @@ if ($("tsSalvar")) $("tsSalvar").onclick = async () => {
   $("tsSenha").value = ""; $("tsSenha2").value = "";
   aviso("Senha trocada ✅");
 };
+
+/* ---------- Lojas do tipo Catálogo: "Combos" vira "Kits" ---------- */
+function kit(t) {
+  if (!document.body.classList.contains("modelo-catalogo")) return t;
+  return String(t).replace(/Combos/g, "Kits").replace(/COMBOS/g, "KITS").replace(/combos/g, "kits")
+    .replace(/Combo/g, "Kit").replace(/COMBO/g, "KIT").replace(/combo/g, "kit");
+}
+function trocarPalavraCombo(el) {
+  if (!el || !document.body.classList.contains("modelo-catalogo")) return;
+  const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) { const n = w.currentNode; if (/combo/i.test(n.nodeValue)) n.nodeValue = kit(n.nodeValue); }
+  el.querySelectorAll("[placeholder]").forEach(i => { if (/combo/i.test(i.placeholder)) i.placeholder = kit(i.placeholder); });
+}
