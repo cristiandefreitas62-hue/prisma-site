@@ -249,7 +249,7 @@ $("lSlug").addEventListener("input", mostrarLink);
 
 function limpar() {
   editando = null;
-  ["lNome", "lSlug", "lMens", "lEmails", "lTeste", "lDono", "lTel"].forEach(k => $(k).value = "");
+  ["lNome", "lSlug", "lMens", "lEmails", "lTeste", "lDono", "lTel", "lSenha"].forEach(k => $(k).value = "");
   $("lVenc").value = "10"; $("lPlano").value = "Essencial"; $("lAtiva").checked = true; $("lSlug").disabled = false; $("lModelo").value = "pedidos";
   $("formTitulo").textContent = "Nova loja"; $("txtNova").textContent = "Nova loja";
   $("lCancelar").classList.add("escondido"); $("lErro").textContent = ""; mostrarLink();
@@ -268,6 +268,9 @@ $("lSalvar").onclick = async () => {
   if (!(venc >= 1 && venc <= 31)) return erro("Dia do vencimento: de 1 a 31.");
   const emails = [...new Set($("lEmails").value.split(/[\s,;]+/).map(e => e.trim().toLowerCase()).filter(Boolean))];
   if (emails.some(e => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))) return erro("Confira os e-mails (um por linha).");
+  const senhaNova = $("lSenha").value.trim();
+  if (senhaNova && senhaNova.length < 8) return erro("A senha precisa ter pelo menos 8 letras ou números.");
+  if (senhaNova && !emails.length) return erro("Para criar a senha, coloque o e-mail da dona na lista.");
   const dados = { nome, plano: $("lPlano").value, mensalidade: mens, vencimento_dia: venc, ativa: $("lAtiva").checked, modelo: $("lModelo").value, teste_ate: $("lTeste").value || null };
   $("lSalvar").disabled = true;
   try {
@@ -291,8 +294,25 @@ $("lSalvar").onclick = async () => {
       const r = await banco.from("fichas").upsert(f);
       if (r.error) throw r.error;
     }
-    aviso(editando ? "Loja salva!" : `Loja ${nome} criada! ✦ Agora toque em "📨 Enviar convite de acesso".`);
+    // senha do painel: cria (ou troca) no Supabase pela função criar-acesso
+    let senhaOk = null, senhaErro = "";
+    if (senhaNova) {
+      const { data, error } = await banco.functions.invoke("criar-acesso", { body: { email: emails[0], senha: senhaNova } });
+      let cod = data && data.erro;
+      if (error) { try { cod = (await error.context.json()).erro; } catch (x) {} if (!cod) cod = "SEM_FUNCAO"; }
+      if (cod) senhaErro = ERROS_SENHA[cod] || (cod === "SEM_FUNCAO" ? "A senha não foi criada: falta ativar a função criar-acesso no Supabase." : "A senha não foi criada agora. Tente de novo em 🔑 Senha e usuários.");
+      else senhaOk = { email: emails[0], senha: senhaNova };
+    }
+    aviso(senhaErro || (editando ? "Loja salva!" : `Loja ${nome} criada! ✦`), !!senhaErro);
     limpar(); await carregar(); irPara("lojas");
+    if (senhaOk) {   // abre a janela pronta para mandar o acesso no WhatsApp
+      const loja = lojas.find(l => l.id === id);
+      if (loja) {
+        abrirSenha(loja);
+        $("jsEmail").value = senhaOk.email; $("jsSenha").value = senhaOk.senha;
+        criouSenha[senhaOk.email] = true; $("jsPronto").classList.remove("escondido");
+      }
+    }
   } catch (e) {
     console.error(e);
     erro(/duplicate|unique/i.test(e.message || "") ? "Esse link já é de outra loja. Escolha outro." : "Não deu certo. Confira a internet e tente de novo.");
@@ -468,6 +488,7 @@ function abrirSenha(x) {
   $("jsErro").textContent = ""; $("jsPronto").classList.add("escondido"); $("jsCriar").disabled = false;
   $("janelaSenha").classList.remove("escondido");
 }
+$("lGerarSenha").onclick = () => { $("lSenha").value = gerarSenha(); };
 $("jsFechar").onclick = () => $("janelaSenha").classList.add("escondido");
 $("janelaSenha").addEventListener("click", e => { if (e.target.id === "janelaSenha") $("janelaSenha").classList.add("escondido"); });
 $("jsGerar").onclick = () => { $("jsSenha").value = gerarSenha(); $("jsPronto").classList.add("escondido"); };

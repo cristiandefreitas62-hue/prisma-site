@@ -6,11 +6,11 @@
 <meta name="robots" content="noindex">
 <title>Painel Prisma</title>
 <meta name="theme-color" content="#000000">
-<link rel="icon" href="icone.png?v=p17">
+<link rel="icon" href="icone.png?v=p18">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="variables.css?v=p17">
-<link rel="stylesheet" href="style.css?v=p17">
-<link rel="stylesheet" href="admin.css?v=p17">
+<link rel="stylesheet" href="variables.css?v=p18">
+<link rel="stylesheet" href="style.css?v=p18">
+<link rel="stylesheet" href="admin.css?v=p18">
 <style>
   body{padding:0;background:var(--preto)}
   .app{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
@@ -120,20 +120,20 @@
   .meta .barra-bg i{background:linear-gradient(90deg,#16a862,#22d37a)}
   .item-menu.ativa{background:rgba(57,255,110,.14)}
 </style>
-<link rel="stylesheet" href="elegante.css?v=p17">
+<link rel="stylesheet" href="elegante.css?v=p18">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icone-192.png">
 </head>
 <body>
 
 <div class="topo-movel escondido" id="topoMovel">
-  <img src="logo.svg?v=p17" alt=""><b>PRISMA</b>
+  <img src="logo.svg?v=p18" alt=""><b>PRISMA</b>
   <button id="abrirMenu" aria-label="Abrir menu">☰</button>
 </div>
 
 <div class="app escondido" id="app">
   <aside class="lateral" id="lateral">
-    <div class="marca-lat"><img src="logo.svg?v=p17" alt=""><div><b>PRISMA</b><small>Painel Prisma</small></div></div>
+    <div class="marca-lat"><img src="logo.svg?v=p18" alt=""><div><b>PRISMA</b><small>Painel Prisma</small></div></div>
     <button class="item-menu ativa" data-sec="geral"><span class="ic">✦</span>Visão geral</button>
     <button class="item-menu" data-sec="lojas"><span class="ic">🏪</span>Lojas<span class="cont" id="nLojas">0</span></button>
     <button class="item-menu" data-sec="nova"><span class="ic">➕</span><span id="txtNova">Nova loja</span></button>
@@ -194,6 +194,11 @@
           <div><label>Dono(a) da loja</label><input class="campo" id="lDono" maxlength="60" placeholder="Nome de quem cuida da loja"></div>
           <div><label>WhatsApp do dono(a)</label><input class="campo" id="lTel" inputmode="tel" placeholder="(16) 99999-9999"></div>
           <div class="largo"><label>E-mails que entram no painel da loja <span class="dica">(da dona e de quem trabalha com ela — um por linha)</span></label><textarea class="campo" id="lEmails" rows="2"></textarea></div>
+          <div class="largo"><label for="lSenha">🔑 Senha do painel <span class="dica">(do 1º e-mail da lista, a dona — deixe vazio para não mexer na senha)</span></label>
+            <div class="linha-form" style="margin-top:4px">
+              <input class="campo" id="lSenha" maxlength="72" autocomplete="off" placeholder="Mínimo 8 letras ou números">
+              <button class="btn-sec" id="lGerarSenha" type="button">Gerar senha</button>
+            </div></div>
         </div>
         <p class="dica" id="lLink"></p>
         <p class="erro" id="lErro"></p>
@@ -201,9 +206,7 @@
           <button class="btn-principal curto" id="lSalvar">Salvar loja</button>
           <button class="btn-sec escondido" id="lCancelar">Cancelar edição</button>
         </div>
-        <p class="dica" style="margin-top:12px">💡 Não precisa ir no Supabase. Coloque aqui o e-mail da dona e salve. Depois, em <strong>Lojas</strong>, você tem dois jeitos de dar o acesso:<br>
-          <strong>🔑 Criar senha</strong> — você cria a senha aqui mesmo (vai sozinha para o Supabase) e manda para ela no WhatsApp; ou<br>
-          <strong>📨 Enviar convite</strong> — ela mesma cria a senha em “Primeiro acesso”. Quando o acesso estiver pronto, aparece <strong>✓ senha criada</strong> ao lado do e-mail.</p>
+
       </div>
     </section>
 
@@ -333,9 +336,9 @@
 
 <div class="toast escondido" id="toast"></div>
 
-<script src="config.js?v=p17"></script>
+<script src="config.js?v=p18"></script>
 <script src="supabase.js?v=2.120.0"></script>
-<script src="comum.js?v=p17"></script>
-<script src="prisma.js?v=p17"></script>
+<script src="comum.js?v=p18"></script>
+<script src="prisma.js?v=p18"></script>
 </body>
 </html>
