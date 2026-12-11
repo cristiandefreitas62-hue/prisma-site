@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 let lojas = [], membros = [], resumo = {}, pagas = [], editando = null;
 let fichas = {}, ajustes = {}, prospects = [], recados = [], fichaAtual = null;
-const RESERVADOS = ["index", "produto", "carrinho", "pedido", "politica", "admin", "prisma", "readme", "manifest", "robots"];
+const RESERVADOS = ["index", "produto", "carrinho", "pedido", "politica", "admin", "prisma", "readme", "manifest", "robots", "termos"];
 const base = location.origin + location.pathname.replace(/[^/]*$/, "");
 const DIA = 86400000;
 
@@ -77,6 +77,9 @@ async function carregar() {
   lojas = l.data; membros = m.data;
   resumo = {}; (r.data || []).forEach(x => resumo[x.loja_id] = x);
   $("nLojas").textContent = lojas.length;
+  // termos de uso aceitos (atualização 14)
+  const tm = await banco.from("termos_aceites").select("loja_id,email,aceito_em").order("aceito_em", { ascending: false }).then(r => r, () => ({ data: [] }));
+  termosAceitos = {}; (tm.data || []).forEach(t => { if (!termosAceitos[t.loja_id]) termosAceitos[t.loja_id] = t; });
   desenharGeral(); desenharLojas(); desenharMens();
   desenharFinanceiro(); desenharProspects(); desenharRecados(); preencherAjustes();
   if (fichaAtual) abrirFicha(fichaAtual, true);
@@ -183,6 +186,7 @@ function desenharLojas() {
         <div class="inf">${Number(x.mensalidade) > 0 ? dinheiro(x.mensalidade) + " por mês · vence dia " + x.vencimento_dia : "Sem mensalidade"} · Painel: ${emailsDe(x.id).map(emailComStatus).join(", ") || "ninguém ainda"}</div>
         ${fichas[x.id] && (fichas[x.id].dono || fichas[x.id].telefone) ? `<div class="inf">👤 ${esc(fichas[x.id].dono || "")}${fichas[x.id].telefone ? " · " + esc(telVisivel(fichas[x.id].telefone)) : ""}</div>` : ""}
         <div class="inf"><a href="${esc(cat)}" target="_blank" style="color:var(--amarelo-texto)">${esc(cat)}</a></div>
+        ${emailsDe(x.id).length ? `<div class="inf">${termosAceitos[x.id] ? `📜 Termos aceitos em ${new Date(termosAceitos[x.id].aceito_em).toLocaleDateString("pt-BR")} por ${esc(termosAceitos[x.id].email)}` : `📜 <span style="color:var(--cinza)">Termos ainda não aceitos (aparece no próximo acesso da dona)</span>`}</div>` : ""}
         <div class="nums">
           <div><b>${r.pedidos_hoje}</b>pedidos hoje</div>
           <div><b>${r.pedidos_mes}</b>pedidos no mês</div>
@@ -193,6 +197,7 @@ function desenharLojas() {
       </div>
       <div class="bts">
         <button class="mini sal" data-acao="ficha">📇 Ficha e anotações</button>
+        <button class="mini sal" data-acao="relatorio">📊 Relatório do mês</button>
         ${emailsDe(x.id).length ? `<button class="mini sal" data-acao="senha">🔑 Senha e usuários</button>` : ""}
         ${emailsDe(x.id).length ? `<button class="mini sal" data-acao="convite">📨 Enviar convite de acesso</button>` : ""}
         ${Number(x.mensalidade) > 0 ? `<button class="mini sal" data-acao="cobrar">💬 Cobrar mensalidade</button>` : ""}
@@ -213,6 +218,7 @@ $("listaLojas").addEventListener("click", async e => {
   const x = lojas.find(l => l.id === b.closest("[data-id]").dataset.id);
   if (b.dataset.acao === "ficha") return abrirFicha(x.id);
   if (b.dataset.acao === "convite") return enviarConvite(x);
+  if (b.dataset.acao === "relatorio") return abrirRelatorio(x);
   if (b.dataset.acao === "senha") return abrirSenha(x);
   if (b.dataset.acao === "cobrar") return cobrar(x);
   if (b.dataset.acao === "suspender") return suspender(x);
@@ -791,3 +797,79 @@ iniciar();
     window.open(linkWhats(txt, ""), "_blank");
   });
 })();
+
+/* =========================================================
+   RELATÓRIO DO MÊS de cada loja (imprimir/PDF + resumo no WhatsApp)
+   ========================================================= */
+let termosAceitos = {}, lojaRel = null;
+function abrirRelatorio(x) {
+  lojaRel = x;
+  const d = new Date(); d.setMonth(d.getMonth() - (d.getDate() <= 5 ? 1 : 0));   // começo do mês: sugere o mês que fechou
+  $("relLoja").textContent = x.nome;
+  $("relMes").value = d.toISOString().slice(0, 7);
+  $("janelaRel").classList.remove("escondido");
+}
+$("relFechar").onclick = () => $("janelaRel").classList.add("escondido");
+$("janelaRel").addEventListener("click", e => { if (e.target.id === "janelaRel") $("janelaRel").classList.add("escondido"); });
+const NOMES_MES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+const DIAS_SEM = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+async function dadosRelatorio() {
+  const mes = $("relMes").value;
+  if (!/^\d{4}-\d{2}$/.test(mes)) { aviso("Escolha o mês.", true); return null; }
+  const { data, error } = await banco.rpc("relatorio_loja", { p_loja: lojaRel.id, p_mes: mes });
+  if (error) { aviso(/relatorio_loja|function/i.test(error.message) ? "Falta rodar a atualização 14 no Supabase." : "Não deu certo.", true); return null; }
+  const [a, m] = mes.split("-").map(Number);
+  return Object.assign(data, { mesNome: NOMES_MES[m - 1] + " de " + a });
+}
+const variacao = (agora, antes) => antes > 0 ? Math.round((agora - antes) / antes * 100) : null;
+$("relGerar").onclick = async () => {
+  const r = await dadosRelatorio(); if (!r) return;
+  const ticket = r.pedidos ? r.vendas / r.pedidos : 0, v = variacao(Number(r.vendas), Number(r.vendas_ant));
+  const maxH = Math.max(1, ...r.horas.map(h => h.n)), maxD = Math.max(1, ...r.dias.map(d => d.n));
+  const pico = r.horas.length ? r.horas.reduce((a, b) => b.n > a.n ? b : a) : null;
+  const melhorDia = r.dias.length ? r.dias.reduce((a, b) => b.n > a.n ? b : a) : null;
+  const w = window.open("", "_blank"); if (!w) return aviso("Libere as janelas (pop-up) para abrir o relatório.", true);
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Relatório ${esc(r.loja)} - ${esc(r.mesNome)}</title><style>
+    body{font:14px/1.5 Georgia,'Times New Roman',serif;color:#111;max-width:760px;margin:28px auto;padding:0 24px}
+    h1{font-weight:400;font-style:italic;font-size:34px;margin:0}h2{font-weight:400;font-style:italic;font-size:22px;margin:26px 0 8px;border-bottom:1px solid #ccc;padding-bottom:4px}
+    .top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #111;padding-bottom:10px}
+    .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}.card{border:1px solid #ccc;border-radius:6px;padding:10px 12px}
+    .card small{display:block;text-transform:uppercase;letter-spacing:1.5px;font-size:9.5px;color:#666}.card b{font-size:22px;font-weight:600}
+    .up{color:#16803a}.down{color:#b42318}table{width:100%;border-collapse:collapse}td,th{padding:6px;border-bottom:1px solid #eee;text-align:left}td.v,th.v{text-align:right}
+    .barra{display:flex;align-items:center;gap:8px;margin:3px 0}.barra span{width:70px;font-size:12px;color:#555}.barra i{display:block;height:12px;background:#16a34a;border-radius:2px}
+    .barra em{font-style:normal;font-size:12px;color:#555}.peq{color:#666;font-size:12px}.imp{margin-top:24px;padding:10px 18px;border:1px solid #111;background:#fff;cursor:pointer}
+    @media print{.imp{display:none}body{margin:0 auto}}
+  </style></head><body>
+    <div class="top"><div><h1>${esc(r.loja)}</h1><div class="peq">Relatório de ${esc(r.mesNome)}</div></div><div class="peq" style="text-align:right">Prisma ✦<br>${new Date().toLocaleDateString("pt-BR")}</div></div>
+    <div class="cards">
+      <div class="card"><small>Vendas</small><b>${dinheiro(r.vendas)}</b>${v != null ? `<div class="${v >= 0 ? "up" : "down"}">${v >= 0 ? "▲" : "▼"} ${Math.abs(v)}% vs. mês anterior</div>` : ""}</div>
+      <div class="card"><small>Pedidos</small><b>${r.pedidos}</b><div class="peq">mês anterior: ${r.pedidos_ant}</div></div>
+      <div class="card"><small>Valor médio</small><b>${dinheiro(ticket)}</b><div class="peq">por pedido</div></div>
+      <div class="card"><small>Clientes</small><b>${r.clientes}</b><div class="peq">telefones diferentes</div></div>
+    </div>
+    <h2>Mais vendidos</h2>
+    ${r.top.length ? `<table><thead><tr><th>Produto</th><th class="v">Qtd</th><th class="v">Valor</th></tr></thead><tbody>${r.top.map(t => `<tr><td>${esc(t.nome)}</td><td class="v">${t.qtd}</td><td class="v">${dinheiro(t.valor)}</td></tr>`).join("")}</tbody></table>` : `<p class="peq">Sem vendas no mês.</p>`}
+    <h2>Horário de pico</h2>
+    ${r.horas.map(h => `<div class="barra"><span>${String(h.h).padStart(2, "0")}h</span><i style="width:${Math.round(h.n / maxH * 420)}px"></i><em>${h.n}</em></div>`).join("") || `<p class="peq">—</p>`}
+    <h2>Dias da semana</h2>
+    ${r.dias.map(d => `<div class="barra"><span>${DIAS_SEM[d.d]}</span><i style="width:${Math.round(d.n / maxD * 420)}px"></i><em>${d.n} · ${dinheiro(d.valor)}</em></div>`).join("") || `<p class="peq">—</p>`}
+    <h2>Formas de pagamento</h2>
+    ${r.pagamentos.length ? `<table><tbody>${r.pagamentos.map(p => `<tr><td>${esc(p.pagamento || "—")}</td><td class="v">${p.n} pedido(s)</td><td class="v">${dinheiro(p.valor)}</td></tr>`).join("")}</tbody></table>` : `<p class="peq">—</p>`}
+    ${pico || melhorDia ? `<h2>Para o próximo mês</h2><p>${pico ? `O movimento é maior às <strong>${String(pico.h).padStart(2, "0")}h</strong>` : ""}${pico && melhorDia ? " e " : ""}${melhorDia ? `o melhor dia é <strong>${DIAS_SEM[melhorDia.d].toLowerCase()}</strong>` : ""}. Vale reforçar a equipe e as divulgações nesses momentos.</p>` : ""}
+    <button class="imp">Imprimir / salvar em PDF</button>
+  </body></html>`);
+  w.document.close();
+  const bi = w.document.querySelector(".imp"); if (bi) bi.addEventListener("click", () => w.print());
+};
+$("relWhats").onclick = async () => {
+  const r = await dadosRelatorio(); if (!r) return;
+  const v = variacao(Number(r.vendas), Number(r.vendas_ant)), f = fichas[lojaRel.id] || {}, nome = (f.dono || "").split(" ")[0];
+  const top = r.top.slice(0, 3).map((t, i) => `${i + 1}. ${t.nome} (${t.qtd})`).join("\n");
+  const pico = r.horas.length ? r.horas.reduce((a, b) => b.n > a.n ? b : a) : null;
+  const txt = `Olá${nome ? ", " + nome : ""}! 😊 Saiu o resumo de *${r.mesNome}* da *${r.loja}*:\n\n` +
+    `💰 Vendas: *${dinheiro(r.vendas)}*${v != null ? ` (${v >= 0 ? "+" : ""}${v}% vs. mês anterior)` : ""}\n` +
+    `🧾 Pedidos: *${r.pedidos}* · valor médio ${dinheiro(r.pedidos ? r.vendas / r.pedidos : 0)}\n` +
+    `👥 Clientes: *${r.clientes}*\n` + (top ? `\n🏆 Mais vendidos:\n${top}\n` : "") +
+    (pico ? `\n⏰ Horário de pico: ${String(pico.h).padStart(2, "0")}h\n` : "") + `\nSe quiser, te mando o relatório completo em PDF. Bom mês! ✦ Prisma`;
+  abrirWhats(f.telefone, txt);
+};

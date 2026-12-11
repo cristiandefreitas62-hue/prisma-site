@@ -66,7 +66,7 @@ function lerSacola() {
   sacola = ler("sacola", []);
   if (!D) return;
   sacola = sacola.filter(l => itemDaLinha({ tipo: l.tipo || "produto", id: l.id })).map(l => ({
-    tipo: l.tipo || "produto", id: l.id, qtd: l.qtd, obs: l.obs || "", sem: l.sem || [],
+    tipo: l.tipo || "produto", id: l.id, qtd: l.qtd, obs: l.obs || "", sem: l.sem || [], tam: l.tam || "", cor: l.cor || "",
     add: (l.add || []).filter(a => adicionaisPorId[a.id]).map(a => ({ id: a.id, nome: adicionaisPorId[a.id].nome, qtd: a.qtd, preco: adicionaisPorId[a.id].preco }))
   }));
   guardar("sacola", sacola);
@@ -125,16 +125,29 @@ window.addEventListener("pageshow", e => {
    ===================================================================== */
 if ($("paginaCarrinho")) {
   let tipo = MESA ? "mesa" : "entrega", pagamento = MESA ? "Pagar no final" : "", tipoCartao = "", cupomAtual = null; // cupom: {codigo, pct}
+  let fid = null;   // cartão fidelidade do telefone digitado: {meta, pct, faltam, ganha}
 
   const contas = () => {
     const sub = subtotalSacola();
     const descCupom = cupomAtual ? Math.round(sub * cupomAtual.pct) / 100 : 0;
-    const descPix = pagamento === "Pix" && D.cfg.desconto_pix > 0 ? Math.round((sub - descCupom) * D.cfg.desconto_pix) / 100 : 0;
+    const descFid = !MESA && fid && fid.ganha ? Math.round((sub - descCupom) * fid.pct) / 100 : 0;   // cartão fidelidade
+    const descPix = pagamento === "Pix" && D.cfg.desconto_pix > 0 ? Math.round((sub - descCupom - descFid) * D.cfg.desconto_pix) / 100 : 0;
     const taxa = tipo === "entrega" && !entregaGratisAgora(D.cfg) ? (D.cfg.taxa_unica || 0) : 0;   // uma taxa só para a cidade toda
-    return { sub, descCupom, descPix, taxa, total: sub - descCupom - descPix + taxa };
+    return { sub, descCupom, descFid, descPix, taxa, total: sub - descCupom - descFid - descPix + taxa };
   };
 
   window.aoMudarSacola = desenharSacola;
+
+  // cartão fidelidade: ao digitar o WhatsApp, vê quantos pedidos faltam
+  let fidTimer = null;
+  async function conferirFidelidade() {
+    if (!D || !D.fidelidade || MESA || !banco || !$("telefone")) return;
+    const tel = $("telefone").value.replace(/\D/g, "");
+    if (tel.length < 10) { fid = null; return atualizarResumo(); }
+    const { data } = await banco.rpc("fidelidade", { p_tel: tel }).then(r => r, () => ({ data: null }));
+    fid = data && data.meta ? data : null; atualizarResumo();
+  }
+  if ($("telefone")) $("telefone").addEventListener("input", () => { clearTimeout(fidTimer); fidTimer = setTimeout(conferirFidelidade, 500); });
 
   function mostrarLoja() {
     const aberta = lojaAbertaAgora();
@@ -181,6 +194,13 @@ if ($("paginaCarrinho")) {
     $("linhaCupom").classList.toggle("escondido", !c.descCupom);
     $("rCupomNome").textContent = cupomAtual ? `Cupom ${cupomAtual.codigo} (${cupomAtual.pct}%)` : "Cupom";
     $("rCupom").textContent = "− " + dinheiro(c.descCupom);
+    $("linhaFid").classList.toggle("escondido", !c.descFid);
+    $("rFidNome").textContent = fid ? `Cartão fidelidade (${fid.pct}%)` : "Cartão fidelidade";
+    $("rFid").textContent = "− " + dinheiro(c.descFid);
+    $("avisoFid").classList.toggle("escondido", !(D.fidelidade && !MESA));
+    if (D.fidelidade && !MESA) $("avisoFid").innerHTML = fid && fid.ganha ? `🎁 <strong>Parabéns!</strong> Este pedido ganha <strong>${fid.pct}% de desconto</strong> do cartão fidelidade.`
+      : fid && fid.faltam != null ? `🎁 Cartão fidelidade: faltam <strong>${fid.faltam + 1} pedido${fid.faltam ? "s" : ""}</strong> para ganhar ${fid.pct}% de desconto.`
+      : `🎁 Cartão fidelidade: a cada <strong>${D.fidelidade.meta} pedidos</strong>, ganhe <strong>${D.fidelidade.pct}% de desconto</strong>. Coloque seu WhatsApp para ver.`;
     $("linhaPix").classList.toggle("escondido", !c.descPix);
     $("rPixNome").textContent = `Desconto no Pix (${D.cfg.desconto_pix}%)`;
     $("rPix").textContent = "− " + dinheiro(c.descPix);
@@ -252,6 +272,7 @@ if ($("paginaCarrinho")) {
     });
     t += `\nSubtotal: ${dinheiro(c.sub)}\n`;
     if (c.descCupom) t += `Cupom ${p.cupom}: − ${dinheiro(c.descCupom)}\n`;
+    if (c.descFid) t += `Cartão fidelidade: − ${dinheiro(c.descFid)}\n`;
     if (c.descPix) t += `Desconto Pix: − ${dinheiro(c.descPix)}\n`;
     if (p.tipo === "entrega") t += `Entrega: ${entregaGratisAgora(D.cfg) ? "GRÁTIS" : c.taxa > 0 ? dinheiro(c.taxa) : "a combinar"}\n`;
     t += `*Total: ${dinheiro(c.total)}*\n\n`;
@@ -301,7 +322,7 @@ if ($("paginaCarrinho")) {
       pagamento: pagamentoFinal(), troco_para: pagamento === "Dinheiro" ? troco : null,
       cupom: cupomAtual ? cupomAtual.codigo : null,
       observacao: v("obsGeral"),
-      itens: sacola.map(l => ({ tipo: l.tipo, id: l.id, qtd: l.qtd, obs: l.obs, sem: l.sem, add: l.add.map(a => ({ id: a.id, qtd: a.qtd })) }))
+      itens: sacola.map(l => ({ tipo: l.tipo, id: l.id, qtd: l.qtd, obs: l.obs, sem: l.sem, add: l.add.map(a => ({ id: a.id, qtd: a.qtd })), tam: l.tam || "", cor: l.cor || "" }))
     };
     const extra = {
       bairroNome: v("bairro"),
@@ -370,6 +391,7 @@ if ($("paginaCarrinho")) {
     catch (e) { $("itensSacola").innerHTML = `<p class="vazio">Não conseguimos carregar. Confira a internet e recarregue a página.</p>`; return; }
     const d = ler("cliente", {});
     ["nome", "telefone", "rua", "numero", "bairro", "referencia"].forEach(k => { if (d[k] && !$(k).value) $(k).value = d[k]; });
+    setTimeout(conferirFidelidade, 300);   // cartão fidelidade do WhatsApp que já estava salvo
     $("blocoCupom").classList.toggle("escondido", !D.online || !!MESA);
     if (MESA) {
       // pedido na mesa: sem entrega, sem telefone e paga tudo no final

@@ -212,6 +212,7 @@ async function entrarPainel() {
   const pediuLoja = new URLSearchParams(location.search).has("loja") || sessionStorage.getItem("prisma_na_loja") === "1";
   if (souPrisma && !pediuLoja) { location.href = "prisma.html"; return; }
   if (souPrisma) sessionStorage.setItem("prisma_na_loja", "1");
+  ehContaPrisma = !!souPrisma;
   // lojas que este e-mail pode usar
   const { data: lista } = await banco.from("lojas").select("*").order("nome");
   minhasLojas = lista || [];
@@ -250,6 +251,7 @@ async function entrarPainel() {
   mostrarMensalidade();
   banco.rpc("registrar_acesso").then(() => {}, () => {});   // avisa a Prisma que a loja entrou
   mostrarAvisosPrisma();
+  if (!ehContaPrisma) pedirTermos();   // termo de uso: a dona aceita no primeiro acesso
   clearInterval(timerRecados); timerRecados = setInterval(mostrarAvisosPrisma, 60000);   // recado novo aparece sozinho (confere a cada 1 minuto)
   carregarDespesas(true);
   mostrarBotaoSom(); setTimeout(conferirSomLiberado, 500);
@@ -266,6 +268,8 @@ $("menu").addEventListener("click", e => {
   if (secaoAtual === "mesa") abrirMesa();
   if (secaoAtual === "caixa") { carregarCaixa(); carregarContas(); carregarPrazo(); }
   if (secaoAtual === "cardapio") carregarCardapio();
+  if (secaoAtual === "clientes") carregarClientes();
+  if (secaoAtual === "orcamentos") carregarOrcamentos();
   if (secaoAtual === "estoque") carregarEstoque();
   if (secaoAtual === "promocoes") carregarPromocoes();
   if (secaoAtual === "combos") carregarCombos();
@@ -311,6 +315,7 @@ function preencherConfig() {
   $("cfHorario").value = cfg.horario || "";
   $("cfInsta").value = cfg.instagram || "";
   $("cfAlerta").value = cfg.alerta_minutos ?? 30;
+  $("cfFidMeta").value = cfg.fidelidade_meta || 0; $("cfFidPct").value = cfg.fidelidade_pct || 0;
   const h = cfg.horarios || {};
   $("cfHorarios").innerHTML = DIAS.map(([k, nome]) => {
     const d = h[k] || { aberto: false, abre: "18:00", fecha: "23:30" };
@@ -362,7 +367,9 @@ $("cfSalvar").onclick = async () => {
     pix_nome: $("cfPixNome").value.trim(), pix_cidade: $("cfPixCidade").value.trim(),
     frase: $("cfFrase").value.trim(), endereco: $("cfEndereco").value.trim(),
     horarios, horario: $("cfHorario").value.trim(), instagram: insta ? "@" + insta : "",
-    ...("alerta_minutos" in cfg ? { alerta_minutos: Math.max(0, Math.min(600, parseInt($("cfAlerta").value, 10) || 0)) } : {})
+    ...("alerta_minutos" in cfg ? { alerta_minutos: Math.max(0, Math.min(600, parseInt($("cfAlerta").value, 10) || 0)) } : {}),
+    ...("fidelidade_meta" in cfg ? (() => { const m = Math.max(0, Math.min(100, parseInt($("cfFidMeta").value, 10) || 0)), p = Math.max(0, Math.min(90, parseInt($("cfFidPct").value, 10) || 0));
+      return { fidelidade_meta: m >= 2 && p > 0 ? m : 0, fidelidade_pct: m >= 2 && p > 0 ? p : 0 }; })() : {})
   }, "Dados da loja salvos!");
   b.disabled = false;
   preencherConfig();
@@ -851,6 +858,8 @@ function abrirProduto(p) {
   $("jpTamanhos").value = p ? (p.tamanhos || "") : "";
   $("jpCores").value = p ? (p.cores || "") : "";
   $("jpCompat").value = p ? (p.compatibilidade || "") : "";
+  gradeEditando = p && p.grade && typeof p.grade === "object" ? Object.assign({}, p.grade) : {};
+  desenharGrade();
   $("jpOpcoes").checked = p ? p.tem_opcoes : !document.body.classList.contains("modelo-catalogo");
   $("jpAtivo").checked = p ? p.ativo : true;
   $("jpFalta").checked = p ? p.em_falta : false;
@@ -932,6 +941,7 @@ $("jpSalvar").onclick = async () => {
       tem_opcoes: $("jpOpcoes").checked, ativo: $("jpAtivo").checked, em_falta: $("jpFalta").checked, mais_vendido: $("jpTop").checked, combina: $("jpCombina").checked
     };
     if (document.body.classList.contains("modelo-catalogo")) {   // detalhes de loja (roupas, autopeças...)
+      dados.grade = lerGrade();
       const lista = id => [...new Set($(id).value.split(",").map(x => x.trim()).filter(Boolean))].join(", ");
       Object.assign(dados, { marca: $("jpMarca").value.trim().slice(0, 60), tamanhos: lista("jpTamanhos").slice(0, 300),
         cores: lista("jpCores").slice(0, 300), compatibilidade: $("jpCompat").value.trim().slice(0, 1000) });
@@ -1343,8 +1353,10 @@ function desenharComanda() {
         <span class="mesa-valor">${dinheiro(totalLinha(l))}</span>
       </div>
       ${mudancas(l) ? `<p class="mesa-mudancas">${mudancas(l)}</p>` : ""}
-      ${(l.tams || []).length ? `<div class="mesa-escolha"><span>Tamanho</span>${l.tams.map(t => `<button class="chip-mesa ${l.tam === t ? "marcado" : ""}" data-m="tam" data-v="${esc(t)}">${esc(t)}</button>`).join("")}</div>` : ""}
-      ${(l.cores || []).length ? `<div class="mesa-escolha"><span>Cor</span>${l.cores.map(t => `<button class="chip-mesa ${l.cor === t ? "marcado" : ""}" data-m="cor" data-v="${esc(t)}">${esc(t)}</button>`).join("")}</div>` : ""}
+      ${(l.tams || []).length ? `<div class="mesa-escolha"><span>Tamanho</span>${l.tams.map(t => { const n = qtdGrade(l, t, l.cor || null);
+        return `<button class="chip-mesa ${l.tam === t ? "marcado" : ""}" data-m="tam" data-v="${esc(t)}" ${n === 0 ? "disabled" : ""}>${esc(t)}${n != null ? ` <small>(${n})</small>` : ""}</button>`; }).join("")}</div>` : ""}
+      ${(l.cores || []).length ? `<div class="mesa-escolha"><span>Cor</span>${l.cores.map(t => { const n = qtdGrade(l, l.tam || null, t);
+        return `<button class="chip-mesa ${l.cor === t ? "marcado" : ""}" data-m="cor" data-v="${esc(t)}" ${n === 0 ? "disabled" : ""}>${esc(t)}${n != null ? ` <small>(${n})</small>` : ""}</button>`; }).join("")}</div>` : ""}
       ${l.ingr.length || (l.opcoes && ativos.length) ? `<div class="mesa-abas">
         ${l.ingr.length ? `<button class="mesa-aba ${l.painel === "tirar" ? "on" : ""}" data-m="painel" data-v="tirar">➖ Tirar</button>` : ""}
         ${l.opcoes && ativos.length ? `<button class="mesa-aba ${l.painel === "add" ? "on" : ""}" data-m="painel" data-v="add">➕ Extra</button>` : ""}
@@ -1440,6 +1452,7 @@ $("mesaEnviar").onclick = async () => {
     tipo: "mesa", mesa, cliente_nome: nomeCli || (/^\d+$/.test(mesa) ? null : "Balcão"), pagamento: pagMesa,
     observacao: $("mesaObs").value.trim(),
     itens: comanda.map(l => ({ tipo: l.tipo, id: l.id, qtd: l.qtd, sem: l.sem, add: l.add.map(a => ({ id: a.id, qtd: a.qtd })),
+      tam: l.tam || "", cor: l.cor || "",
       obs: [l.tam ? "Tamanho " + l.tam : "", l.cor ? "Cor " + l.cor : "", l.obs].filter(Boolean).join(" · ").slice(0, 140) }))
   };
   const { data, error } = await banco.rpc("criar_pedido", { p: pedido });
@@ -1468,8 +1481,9 @@ $("mesaEnviar").onclick = async () => {
     const { data: pd } = await banco.from("pedidos").select("*").eq("id", pedido_id).maybeSingle();
     if (pd) imprimirComanda(pd);
   }
-  comanda = []; $("mesaNum").value = ""; $("mesaNome").value = ""; $("mesaObs").value = ""; marcarMesa();
-  desenharComanda(); carregarEstoque();
+  orcamentoVirouVenda();
+  comanda = []; $("mesaNum").value = ""; $("mesaNome").value = ""; if ($("mesaTel")) $("mesaTel").value = ""; $("mesaObs").value = ""; marcarMesa();
+  desenharComanda(); carregarEstoque(); carregarCardapio();   // atualiza o estoque por tamanho/cor
 };
 
 
@@ -2369,4 +2383,251 @@ function ajustarVendaLoja() {
 function esperaEmail() {
   const falta = 60 - Math.floor((Date.now() - Number(ler("ultimo_email_enviado", 0))) / 1000);
   return falta > 0 ? `Espere ${falta} segundos para pedir outro e-mail.` : "";
+}
+
+/* ---------- Estoque por tamanho e cor (cadastro do produto) ---------- */
+let gradeEditando = {};
+const listaCampo = id => [...new Set(($(id).value || "").split(",").map(x => x.trim()).filter(Boolean))].slice(0, 30);
+function desenharGrade() {
+  const el = $("jpGrade"); if (!el) return;
+  // guarda o que já foi digitado antes de redesenhar
+  el.querySelectorAll("input[data-k]").forEach(i => { if (i.value !== "") gradeEditando[i.dataset.k] = Number(i.value); else delete gradeEditando[i.dataset.k]; });
+  const tams = listaCampo("jpTamanhos"), cores = listaCampo("jpCores");
+  if (!tams.length && !cores.length) { el.innerHTML = `<p class="dica">Preencha os tamanhos e/ou as cores acima para controlar o estoque de cada um.</p>`; return; }
+  const linhas = tams.length ? tams : [""], colunas = cores.length ? cores : [""];
+  const total = Object.values(gradeEditando).reduce((s, n) => s + (Number(n) || 0), 0);
+  el.innerHTML = `<table><thead><tr><th></th>${colunas.map(c => `<th>${esc(c || "Quantidade")}</th>`).join("")}</tr></thead><tbody>
+    ${linhas.map(t => `<tr><th>${esc(t || "—")}</th>${colunas.map(c => { const k = t + "|" + c, v = gradeEditando[k];
+      return `<td><input class="campo" type="number" min="0" max="9999" inputmode="numeric" data-k="${esc(k)}" value="${v != null ? v : ""}" placeholder="—"></td>`; }).join("")}</tr>`).join("")}
+    </tbody></table><p class="dica" style="margin-top:6px">${total ? `Total: <strong>${total}</strong> peça(s). Quando um tamanho/cor chega a 0, ele fica indisponível no catálogo.` : "Vazio = a loja não controla o estoque desse produto."}</p>`;
+}
+function lerGrade() {
+  desenharGrade();
+  const tams = listaCampo("jpTamanhos"), cores = listaCampo("jpCores");
+  if (!tams.length && !cores.length) return null;
+  const ks = []; (tams.length ? tams : [""]).forEach(t => (cores.length ? cores : [""]).forEach(c => ks.push(t + "|" + c)));
+  if (!ks.some(k => gradeEditando[k] != null)) return null;   // nada preenchido: não controla
+  const g = {}; ks.forEach(k => g[k] = Math.max(0, Math.min(9999, Math.round(Number(gradeEditando[k]) || 0))));
+  return g;
+}
+["jpTamanhos", "jpCores"].forEach(id => { if ($(id)) $(id).addEventListener("change", desenharGrade); });
+if ($("jpGrade")) $("jpGrade").addEventListener("input", e => {
+  const i = e.target.closest("input[data-k]"); if (!i) return;
+  if (i.value !== "") gradeEditando[i.dataset.k] = Number(i.value); else delete gradeEditando[i.dataset.k];
+});
+// quantas peças tem de um tamanho/cor (null = não controla)
+function qtdGrade(l, t, c) {
+  const p = produtos.find(x => x.id === l.id); const g = p && p.grade;
+  if (!g || typeof g !== "object") return null;
+  return Object.keys(g).filter(k => { const [kt, kc] = k.split("|"); return (t == null || kt === t) && (c == null || kc === c); })
+    .reduce((s, k) => s + Math.max(0, Number(g[k]) || 0), 0);
+}
+
+/* =========================================================
+   ORÇAMENTOS — monta na Venda/Comanda, salva, imprime, WhatsApp e vira venda
+   ========================================================= */
+let orcamentos = [], filtroOrc = "aberto", orcEmUso = null;
+$("mesaOrcamento").onclick = async () => {
+  const erro = $("mesaErro"); erro.textContent = "";
+  if (!comanda.length) return erro.textContent = "Coloque os produtos antes de salvar o orçamento.";
+  const itens = comanda.map(l => ({ tipo: l.tipo, id: l.id, nome: l.nome, qtd: l.qtd, preco: Number(l.preco) + l.add.reduce((s, a) => s + a.preco * a.qtd, 0),
+    tam: l.tam || "", cor: l.cor || "", obs: [l.tam ? "Tamanho " + l.tam : "", l.cor ? "Cor " + l.cor : "", l.obs].filter(Boolean).join(" · ").slice(0, 140) }));
+  const total = comanda.reduce((s, l) => s + totalLinha(l), 0);
+  const dias = parseInt(prompt("Esse orçamento vale por quantos dias?", "7"), 10);
+  if (!dias || dias < 1) return;
+  const val = new Date(); val.setDate(val.getDate() + Math.min(dias, 90));
+  const { data, error } = await banco.from("orcamentos").insert({
+    cliente_nome: $("mesaNome").value.trim().slice(0, 80), telefone: ($("mesaTel") ? $("mesaTel").value : "").replace(/\D/g, "").slice(0, 13),
+    itens, total: Math.round(total * 100) / 100, validade: val.toISOString().slice(0, 10), observacao: $("mesaObs").value.trim().slice(0, 500)
+  }).select().single();
+  if (error) return erro.textContent = /orcamentos|relation/i.test(error.message) ? "Falta rodar a atualização 14 no Supabase." : "Não deu para salvar. Tente de novo.";
+  aviso(`Orçamento #${data.numero} salvo ✅`);
+  comanda = []; $("mesaNome").value = ""; if ($("mesaTel")) $("mesaTel").value = ""; $("mesaObs").value = ""; desenharComanda();
+  imprimirOrcamento(data);
+};
+async function carregarOrcamentos() {
+  const { data, error } = await banco.from("orcamentos").select("*").order("criado_em", { ascending: false }).limit(300);
+  if (error) { $("listaOrc").innerHTML = `<p class="vazio">Falta rodar a <strong>atualização 14</strong> no Supabase.</p>`; return; }
+  orcamentos = data || [];
+  const abertos = orcamentos.filter(o => o.status === "aberto").length;
+  $("nOrc").textContent = abertos; $("nOrc").classList.toggle("escondido", !abertos);
+  $("orcAba").textContent = ehVendaLoja() ? "Venda" : "Comanda";
+  const hoje = new Date().toISOString().slice(0, 10);
+  const lista = orcamentos.filter(o => o.status === filtroOrc);
+  $("listaOrc").innerHTML = lista.length ? lista.map(o => {
+    const vencido = o.status === "aberto" && o.validade && o.validade < hoje;
+    return `<div class="orc-card" data-orc="${o.id}">
+      <div class="orc-topo"><strong>Orçamento #${o.numero}</strong><span>${esc(o.cliente_nome || "Sem nome")}${o.telefone ? " · " + esc(telVisivel(o.telefone)) : ""}</span>
+        <span class="${vencido ? "dif-menos" : "dica"}">${new Date(o.criado_em).toLocaleDateString("pt-BR")} · ${o.validade ? (vencido ? "venceu " : "vale até ") + o.validade.split("-").reverse().join("/") : ""}</span>
+        <strong class="orc-total">${dinheiro(o.total)}</strong></div>
+      <ul>${(o.itens || []).map(i => `<li>${i.qtd}x ${esc(i.nome)}${i.obs ? ` <small>(${esc(i.obs)})</small>` : ""} <span>${dinheiro(i.preco * i.qtd)}</span></li>`).join("")}</ul>
+      <div class="orc-botoes">
+        <button class="btn-sec" data-o="imprimir">🖨️ Imprimir / PDF</button>
+        <button class="btn-sec" data-o="whats">💬 WhatsApp</button>
+        ${o.status === "aberto" ? `<button class="btn-principal curto" data-o="venda">✅ Virar venda</button><button class="btn-sec" data-o="recusar">Recusado</button>` : `<button class="btn-sec" data-o="reabrir">Reabrir</button>`}
+        <button class="mini del" data-o="apagar" aria-label="Apagar">🗑</button>
+      </div></div>`;
+  }).join("") : `<p class="vazio">Nenhum orçamento ${filtroOrc === "aberto" ? "em aberto" : filtroOrc === "aprovado" ? "aprovado" : "recusado"}.</p>`;
+}
+$("orcFiltro").addEventListener("click", e => {
+  const b = e.target.closest("[data-f]"); if (!b) return;
+  filtroOrc = b.dataset.f; $("orcFiltro").querySelectorAll(".opcao").forEach(x => x.classList.toggle("marcada", x === b)); carregarOrcamentos();
+});
+function textoOrcamento(o) {
+  return `*Orçamento #${o.numero} — ${cfg.nome || ""}*\n` + (o.cliente_nome ? `Para: ${o.cliente_nome}\n` : "") + `\n` +
+    (o.itens || []).map(i => `${i.qtd}x ${i.nome}${i.obs ? " (" + i.obs + ")" : ""} — ${dinheiro(i.preco * i.qtd)}`).join("\n") +
+    `\n\n*Total: ${dinheiro(o.total)}*` + (o.validade ? `\nVálido até ${o.validade.split("-").reverse().join("/")}` : "") +
+    (o.observacao ? `\n\n${o.observacao}` : "") + `\n\nPosso separar para você? 😊`;
+}
+function imprimirOrcamento(o) {
+  const w = window.open("", "_blank"); if (!w) return aviso("Libere as janelas (pop-up) para imprimir.", true);
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Orçamento ${o.numero} - ${esc(cfg.nome || "")}</title><style>
+    body{font:14px/1.5 Georgia,'Times New Roman',serif;color:#111;max-width:720px;margin:30px auto;padding:0 24px}
+    h1{font-weight:400;font-style:italic;font-size:30px;margin:0}.top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #111;padding-bottom:10px}
+    table{width:100%;border-collapse:collapse;margin-top:18px}th,td{padding:8px 6px;border-bottom:1px solid #ddd;text-align:left}td.v,th.v{text-align:right}
+    .tot{font-size:20px;text-align:right;margin-top:14px}.peq{color:#555;font-size:12px}.imp{margin-top:24px;padding:10px 18px;border:1px solid #111;background:#fff;cursor:pointer}
+    @media print{.imp{display:none}body{margin:0 auto}}
+  </style></head><body>
+    <div class="top"><div><h1>${esc(cfg.nome || "")}</h1><div class="peq">${esc(cfg.endereco || "")}${cfg.whatsapp ? " · WhatsApp " + esc(telVisivel(cfg.whatsapp)) : ""}</div></div>
+      <div style="text-align:right"><strong>ORÇAMENTO #${o.numero}</strong><div class="peq">${new Date(o.criado_em || Date.now()).toLocaleDateString("pt-BR")}${o.validade ? " · válido até " + o.validade.split("-").reverse().join("/") : ""}</div></div></div>
+    ${o.cliente_nome ? `<p><strong>Cliente:</strong> ${esc(o.cliente_nome)}${o.telefone ? " · " + esc(telVisivel(o.telefone)) : ""}</p>` : ""}
+    <table><thead><tr><th>Qtd</th><th>Produto</th><th class="v">Unitário</th><th class="v">Total</th></tr></thead><tbody>
+      ${(o.itens || []).map(i => `<tr><td>${i.qtd}</td><td>${esc(i.nome)}${i.obs ? `<div class="peq">${esc(i.obs)}</div>` : ""}</td><td class="v">${dinheiro(i.preco)}</td><td class="v">${dinheiro(i.preco * i.qtd)}</td></tr>`).join("")}
+    </tbody></table>
+    <div class="tot">Total: <strong>${dinheiro(o.total)}</strong></div>
+    ${o.observacao ? `<p><strong>Observação:</strong> ${esc(o.observacao)}</p>` : ""}
+    <p class="peq">Valores sujeitos a alteração após a validade do orçamento.</p>
+    <button class="imp">Imprimir / salvar em PDF</button>
+  </body></html>`);
+  w.document.close();
+  const b = w.document.querySelector(".imp"); if (b) b.addEventListener("click", () => w.print());
+}
+$("listaOrc").addEventListener("click", async e => {
+  const b = e.target.closest("[data-o]"); if (!b) return;
+  const o = orcamentos.find(x => x.id === Number(b.closest("[data-orc]").dataset.orc)); if (!o) return;
+  const acao = b.dataset.o;
+  if (acao === "imprimir") return imprimirOrcamento(o);
+  if (acao === "whats") return window.open(linkWhats(textoOrcamento(o), o.telefone || ""), "_blank");
+  if (acao === "apagar") { if (!confirmar(`Apagar o orçamento #${o.numero}?`)) return; await banco.from("orcamentos").delete().eq("id", o.id); return carregarOrcamentos(); }
+  if (acao === "recusar" || acao === "reabrir") { await banco.from("orcamentos").update({ status: acao === "recusar" ? "recusado" : "aberto" }).eq("id", o.id); return carregarOrcamentos(); }
+  if (acao === "venda") {
+    // coloca os itens na Venda/Comanda; quando registrar, o orçamento fica "aprovado"
+    comanda = [];
+    (o.itens || []).forEach(i => {
+      if (i.tipo === "combo") { const c = combosMesa.find(x => x.id === i.id); if (c) comanda.push({ tipo: "combo", id: c.id, nome: kit("Combo ") + c.nome, preco: Number(c.preco), qtd: i.qtd, obs: "", sem: [], add: [], opcoes: false, ingr: [] }); return; }
+      const p = produtos.find(x => x.id === i.id); if (!p) return;
+      const lista = t => String(t || "").split(",").map(x => x.trim()).filter(Boolean);
+      comanda.push({ tipo: "produto", id: p.id, nome: p.nome, bebida: false, preco: precoProd(p), qtd: i.qtd, obs: "", sem: [], add: [], opcoes: false, ingr: [],
+        tams: lista(p.tamanhos), cores: lista(p.cores), tam: i.tam || "", cor: i.cor || "" });
+    });
+    orcEmUso = o.id;
+    $("mesaNome").value = o.cliente_nome || ""; if ($("mesaTel")) $("mesaTel").value = o.telefone ? telVisivel(o.telefone) : "";
+    document.querySelector('#menu [data-sec="mesa"]').click();
+    desenharComanda();
+    $("mesaOrcAviso").textContent = `Orçamento #${o.numero} carregado. Os preços são os de hoje. Toque em "${$("mesaEnviar").textContent}" para concluir.`;
+    $("mesaOrcAviso").classList.remove("escondido");
+  }
+});
+// quando a venda do orçamento é registrada, ele vira "aprovado"
+async function orcamentoVirouVenda() {
+  if (!orcEmUso) return;
+  await banco.from("orcamentos").update({ status: "aprovado" }).eq("id", orcEmUso);
+  orcEmUso = null; $("mesaOrcAviso").classList.add("escondido");
+}
+
+/* =========================================================
+   CLIENTES — histórico, sumidos, melhores e "me avise quando chegar"
+   ========================================================= */
+let clientes = [], filtroCli = "todos";
+async function carregarClientes() {
+  const [pd, av] = await Promise.all([
+    banco.from("pedidos").select("cliente_nome,telefone,total,criado_em,status").neq("status", "cancelado").neq("telefone", "").order("criado_em", { ascending: false }).limit(10000),
+    banco.from("avisos_estoque").select("*").eq("avisado", false).order("criado_em")
+  ]);
+  const mapa = {};
+  (pd.data || []).forEach(p => {
+    const t = String(p.telefone || "").replace(/\D/g, ""); if (t.length < 10) return;
+    const c = mapa[t] || (mapa[t] = { tel: t, nome: p.cliente_nome || "", pedidos: 0, total: 0, ultima: p.criado_em, primeira: p.criado_em });
+    c.pedidos++; c.total += Number(p.total) || 0;
+    if (p.criado_em > c.ultima) { c.ultima = p.criado_em; c.nome = p.cliente_nome || c.nome; }
+    if (p.criado_em < c.primeira) c.primeira = p.criado_em;
+  });
+  clientes = Object.values(mapa);
+  desenharClientes();
+  desenharAvisos(av.error ? null : av.data || []);
+}
+function desenharClientes() {
+  const dias = d => Math.floor((Date.now() - new Date(d)) / 86400000);
+  const f = slug($("cliBusca").value).replace(/-/g, " ").trim(), fNum = $("cliBusca").value.replace(/\D/g, "");
+  let lista = clientes.filter(c => (!f || slug(c.nome).replace(/-/g, " ").includes(f) || (fNum && c.tel.includes(fNum))));
+  if (filtroCli === "sumidos") lista = lista.filter(c => dias(c.ultima) >= 30).sort((a, b) => b.total - a.total);
+  else if (filtroCli === "melhores") lista = lista.sort((a, b) => b.total - a.total).slice(0, 30);
+  else lista = lista.sort((a, b) => b.ultima.localeCompare(a.ultima));
+  const sumidos = clientes.filter(c => dias(c.ultima) >= 30).length, voltaram = clientes.filter(c => c.pedidos > 1).length;
+  $("cliCards").innerHTML = `<div class="card-r"><div class="rot">Clientes</div><div class="val">${clientes.length}</div></div>
+    <div class="card-r"><div class="rot">Compraram mais de 1 vez</div><div class="val">${voltaram}</div></div>
+    <div class="card-r ${sumidos ? "dest" : ""}"><div class="rot">Sumidos há 30+ dias</div><div class="val">${sumidos}</div></div>`;
+  $("listaClientes").innerHTML = lista.length ? lista.slice(0, 200).map(c => `<div class="linha-lista cli-linha">
+      <span><strong>${esc(c.nome || "Sem nome")}</strong> <small>${esc(telVisivel(c.tel))}</small><br>
+        <small class="dica">${c.pedidos} pedido${c.pedidos > 1 ? "s" : ""} · ${dinheiro(c.total)} · última compra há ${dias(c.ultima)} dia${dias(c.ultima) === 1 ? "" : "s"}</small></span>
+      <button class="btn-sec" data-cli="${c.tel}">💬 ${dias(c.ultima) >= 30 ? "Chamar de volta" : "WhatsApp"}</button></div>`).join("")
+    : `<p class="vazio">${clientes.length ? "Ninguém nesse filtro." : "Os clientes aparecem aqui conforme os pedidos chegam."}</p>`;
+}
+$("cliBusca").addEventListener("input", desenharClientes);
+$("cliFiltro").addEventListener("click", e => {
+  const b = e.target.closest("[data-f]"); if (!b) return;
+  filtroCli = b.dataset.f; $("cliFiltro").querySelectorAll(".opcao").forEach(x => x.classList.toggle("marcada", x === b)); desenharClientes();
+});
+$("listaClientes").addEventListener("click", e => {
+  const b = e.target.closest("[data-cli]"); if (!b) return;
+  const c = clientes.find(x => x.tel === b.dataset.cli); if (!c) return;
+  const primeiro = (c.nome || "").split(" ")[0];
+  const sumido = (Date.now() - new Date(c.ultima)) / 86400000 >= 30;
+  const txt = sumido ? `Oi${primeiro ? ", " + primeiro : ""}! 😊 Aqui é da *${cfg.nome || ""}*. Sentimos sua falta! Tem novidade por aqui — dá uma olhada: ${location.origin}/${LOJA}`
+    : `Oi${primeiro ? ", " + primeiro : ""}! 😊 Aqui é da *${cfg.nome || ""}*.`;
+  window.open(linkWhats(txt, c.tel), "_blank");
+});
+function desenharAvisos(avs) {
+  if (avs === null) { $("listaAvisos").innerHTML = `<p class="vazio">Falta rodar a <strong>atualização 14</strong> no Supabase.</p>`; return; }
+  $("nAvisos").textContent = avs.length; $("nAvisos").classList.toggle("escondido", !avs.length);
+  const grupos = {};
+  avs.forEach(a => (grupos[a.produto_id] = grupos[a.produto_id] || []).push(a));
+  const nome = id => (produtos.find(p => p.id === id) || {}).nome || id;
+  $("listaAvisos").innerHTML = Object.keys(grupos).length ? Object.keys(grupos).map(id => `<div class="aviso-grupo">
+      <strong>${esc(nome(id))}</strong> <small class="dica">${grupos[id].length} esperando</small>
+      ${grupos[id].map(a => `<div class="linha-lista"><span>${esc(a.nome || "Cliente")} <small>${esc(telVisivel(a.telefone))}</small></span>
+        <span style="display:flex;gap:6px"><button class="btn-sec" data-avisar="${a.id}">💬 Avisar</button><button class="mini" data-feito="${a.id}" title="Já avisei">✓</button></span></div>`).join("")}
+    </div>`).join("") : `<p class="vazio">Ninguém esperando produto. 🎉</p>`;
+  $("listaAvisos").onclick = async e => {
+    const b = e.target.closest("[data-avisar],[data-feito]"); if (!b) return;
+    const id = Number(b.dataset.avisar || b.dataset.feito), a = avs.find(x => x.id === id); if (!a) return;
+    if (b.dataset.avisar) {
+      const primeiro = (a.nome || "").split(" ")[0];
+      window.open(linkWhats(`Oi${primeiro ? ", " + primeiro : ""}! 😊 Aqui é da *${cfg.nome || ""}*. O *${nome(a.produto_id)}* que você pediu para avisar *chegou*! Veja aqui: ${location.origin}/produto.html?loja=${LOJA}&item=${encodeURIComponent("produto:" + a.produto_id)}`, a.telefone), "_blank");
+    }
+    await banco.from("avisos_estoque").update({ avisado: true }).eq("id", id);
+    carregarClientes();
+  };
+}
+
+/* ---------- Termo de uso: aceite registrado no primeiro acesso ---------- */
+const VERSAO_TERMOS = "v1";
+let ehContaPrisma = false;
+async function pedirTermos() {
+  try {
+    const { data: ses } = await banco.auth.getSession();
+    const email = ses && ses.session && ses.session.user ? String(ses.session.user.email || "").toLowerCase() : "";
+    if (!email || !lojaInfo) return;
+    const { data, error } = await banco.from("termos_aceites").select("id").eq("loja_id", lojaInfo.id).eq("email", email).eq("versao", VERSAO_TERMOS).limit(1);
+    if (error || (data && data.length)) return;   // sem a atualização 14 ou já aceitou
+    const j = $("janelaTermos"); j.classList.remove("escondido");
+    $("tmAceito").checked = false; $("tmAceitar").disabled = true;
+    $("tmAceito").onchange = () => { $("tmAceitar").disabled = !$("tmAceito").checked; };
+    $("tmAceitar").onclick = async () => {
+      $("tmAceitar").disabled = true;
+      const r = await banco.from("termos_aceites").insert({ loja_id: lojaInfo.id, email, versao: VERSAO_TERMOS });
+      if (r.error && !/duplicate|unique/i.test(r.error.message)) { $("tmAceitar").disabled = false; return aviso("Não deu para salvar. Tente de novo.", true); }
+      j.classList.add("escondido"); aviso("Obrigada! Termos aceitos ✅");
+    };
+  } catch (e) {}
 }

@@ -25,7 +25,7 @@ function slug(t) { return String(t).normalize("NFD").replace(/[\u0300-\u036f]/g,
 /* ---------- Qual loja? ----------
    O link da loja é: endereço-do-site/nome-da-loja  (ou endereço-do-site/?loja=nome-da-loja)
    O nome fica guardado no aparelho, então as outras páginas já sabem qual é a loja. */
-const PAGINAS_DO_SITE = ["index", "produto", "carrinho", "pedido", "politica", "admin", "prisma", "readme", "manifest", "robots"];
+const PAGINAS_DO_SITE = ["index", "produto", "carrinho", "pedido", "politica", "admin", "prisma", "readme", "manifest", "robots", "termos"];
 const LOJA = (() => {
   let s = (new URLSearchParams(location.search).get("loja") || "").toLowerCase().replace(/[^a-z0-9-]/g, "");
   if (!s) {   // link curto: site/nome-da-loja
@@ -88,14 +88,15 @@ function iconeCategoria(nome) { return ""; }
 /* Carrega o catálogo da loja (do Supabase) */
 async function carregarDados() {
   if (!banco || !LOJA) throw new Error("SEM_LOJA");
-  const [cfg, cats, prods, adds, combos, bairros, info] = await Promise.all([
+  const [cfg, cats, prods, adds, combos, bairros, info, fid] = await Promise.all([
     banco.from("config").select(CFG_PUBLICO).eq("id", 1).maybeSingle(),
     banco.from("categorias").select("*").order("ordem").order("nome"),
     banco.from("produtos").select("*").eq("ativo", true).order("ordem").order("nome"),
     banco.from("adicionais").select("*").eq("ativo", true).order("ordem").order("nome"),
     banco.from("combos").select("*").eq("ativo", true).order("criado_em"),
     banco.from("bairros").select("*").order("nome"),
-    banco.rpc("info_loja").then(r => r, () => ({ data: null }))   // lanchonete ou loja
+    banco.rpc("info_loja").then(r => r, () => ({ data: null })),   // lanchonete ou loja
+    banco.rpc("fidelidade", { p_tel: "" }).then(r => r, () => ({ data: null }))   // cartão fidelidade (se a loja usa)
   ]);
   if (prods.error || cfg.error) throw (prods.error || cfg.error);
   if (!cfg.data) {
@@ -131,7 +132,8 @@ async function carregarDados() {
       opcoes: p.tem_opcoes, foto: p.foto_url ? urlSegura(p.foto_url) : null, maisVendido: !!p.mais_vendido, combina: !!p.combina,
       codigo: p.codigo || "", marca: p.marca || "", compat: p.compatibilidade || "",
       tamanhos: listaOpcoes(p.tamanhos), cores: listaOpcoes(p.cores),
-      esgotado: p.em_falta || (p.estoque !== null && p.estoque <= 0)
+      grade: (p.grade && typeof p.grade === "object") ? p.grade : null,   // estoque por tamanho/cor
+      esgotado: p.em_falta || (p.estoque !== null && p.estoque <= 0) || (p.grade && typeof p.grade === "object" && !Object.values(p.grade).some(q => Number(q) > 0))
     };
   });
   const top = itensProd.filter(i => i.maisVendido && !i.esgotado);
@@ -147,6 +149,7 @@ async function carregarDados() {
   return {
     online: true,
     modelo: (info && info.data && info.data.modelo) || "pedidos",
+    fidelidade: (fid && fid.data && fid.data.meta) ? fid.data : null,
     cfg: {
       nome: c.nome || "", whatsapp: c.whatsapp || "", whatsapp2: c.whatsapp2 || "",
       chave_pix: c.chave_pix || "", pix_tipo: c.pix_tipo || "telefone", pix_nome: c.pix_nome || "", pix_cidade: c.pix_cidade || "",

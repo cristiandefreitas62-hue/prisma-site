@@ -152,6 +152,10 @@ if ($("cardapio")) {
     try { await prepararDados(); }
     catch (e) { if ($("cardapio")) $("cardapio").innerHTML = `<p class="vazio">Não conseguimos carregar o catálogo. Confira a internet e recarregue a página.</p>`; return; }
     const cfg = D.cfg;
+    if (D.fidelidade) {   // cartão fidelidade
+      $("faixaFid").innerHTML = `<span>✦ Cartão fidelidade</span> a cada <strong>${D.fidelidade.meta} pedidos</strong>, ganhe <strong>${D.fidelidade.pct}% de desconto</strong>`;
+      $("faixaFid").classList.remove("escondido");
+    }
     if (D.modelo === "catalogo") {
       document.body.classList.add("vitrine-loja");
       $("busca").placeholder = "Buscar produto, marca, código" + (D.categorias.some(c => c.itens.some(i => i.compat)) ? " ou carro" : "");
@@ -266,15 +270,27 @@ if ($("paginaProduto")) {
 
   // tamanho e cor (lojas): o cliente escolhe tocando
   let tamanho = "", cor = "";
+  // estoque por tamanho/cor: quantas peças tem dessa combinação (null = a loja não controla)
+  const tem = (t, c) => {
+    if (!item.grade) return null;
+    const ks = Object.keys(item.grade).filter(k => { const [kt, kc] = k.split("|"); return (t == null || kt === t) && (c == null || kc === c); });
+    return ks.reduce((s, k) => s + Math.max(0, Number(item.grade[k]) || 0), 0);
+  };
+  const disponivel = () => item.grade ? tem(item.tamanhos.length ? tamanho : "", item.cores.length ? cor : "") : null;
   function desenharEscolhas() {
-    const bloco = (titulo, lista, atual, tipo) => lista.length ? `<div class="escolha-loja"><h3 class="titulo-etapa">${titulo}${atual ? `: <span>${esc(atual)}</span>` : ""}</h3>
-      <div class="chips-loja">${lista.map(v => `<button type="button" class="${v === atual ? "on" : ""}" data-${tipo}="${esc(v)}">${esc(v)}</button>`).join("")}</div></div>` : "";
-    $("escolhasLoja").innerHTML = bloco("Tamanho", item.tamanhos || [], tamanho, "tam") + bloco("Cor", item.cores || [], cor, "cor");
+    const bloco = (titulo, lista, atual, tipo, conta) => lista.length ? `<div class="escolha-loja"><h3 class="titulo-etapa">${titulo}${atual ? `: <span>${esc(atual)}</span>` : ""}</h3>
+      <div class="chips-loja">${lista.map(v => { const n = conta(v); const zero = n === 0;
+        return `<button type="button" class="${v === atual ? "on" : ""} ${zero ? "zerado" : ""}" data-${tipo}="${esc(v)}" ${zero ? "disabled" : ""}>${esc(v)}</button>`; }).join("")}</div></div>` : "";
+    const nT = v => tem(v, item.cores.length && cor ? cor : null), nC = v => tem(item.tamanhos.length && tamanho ? tamanho : null, v);
+    const d = disponivel();
+    $("escolhasLoja").innerHTML = bloco("Tamanho", item.tamanhos || [], tamanho, "tam", nT) + bloco("Cor", item.cores || [], cor, "cor", nC)
+      + (d != null && !faltaEscolher() && d > 0 && d <= 5 ? `<p class="restam-loja">Restam só ${d} ${d === 1 ? "peça" : "peças"} ✦</p>` : "");
   }
   $("escolhasLoja").addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
-    if (b.dataset.tam !== undefined) tamanho = b.dataset.tam;
-    if (b.dataset.cor !== undefined) cor = b.dataset.cor;
+    if (b.dataset.tam !== undefined) { tamanho = b.dataset.tam; if (cor && tem(tamanho, cor) === 0) cor = ""; }
+    if (b.dataset.cor !== undefined) { cor = b.dataset.cor; if (tamanho && tem(tamanho, cor) === 0) tamanho = ""; }
+    const d = disponivel(); if (d != null && !faltaEscolher() && qtd > d) qtd = Math.max(1, d);
     desenharEscolhas(); atualizarBotao();
   });
   const faltaEscolher = () => (item.tamanhos.length && !tamanho) ? "Escolha o tamanho" : (item.cores.length && !cor) ? "Escolha a cor" : "";
@@ -289,7 +305,7 @@ if ($("paginaProduto")) {
 
   function linhaAtual() {
     return {
-      tipo: item.tipo, id: item.id, qtd, obs: obsComEscolhas(),
+      tipo: item.tipo, id: item.id, qtd, obs: obsComEscolhas(), tam: tamanho, cor,
       sem: [...sem],
       add: Object.keys(adds).map(id => ({ id: Number(id), nome: adicionaisPorId[id].nome, qtd: adds[id], preco: adicionaisPorId[id].preco }))
     };
@@ -298,15 +314,38 @@ if ($("paginaProduto")) {
   function atualizarBotao() {
     $("itemQtd").textContent = qtd;
     const botao = $("confirmarItem");
-    if (item.esgotado) { botao.disabled = true; botao.textContent = "Esgotado no momento"; return; }
+    if (item.esgotado) { botao.disabled = true; botao.textContent = "Esgotado no momento"; mostrarAviseMe(); return; }
     if (!lojaAbertaAgora()) { botao.disabled = true; botao.textContent = "Loja fechada agora"; return; }
     const falta = faltaEscolher();
     if (falta) { botao.disabled = true; botao.textContent = falta; return; }
     botao.disabled = false;
     botao.textContent = "Adicionar · " + dinheiro(precoUnit(linhaAtual()) * qtd + totalCombina());
   }
-  $("mais").onclick = () => { if (qtd < 30) qtd++; atualizarBotao(); };
+  $("mais").onclick = () => { const d = disponivel(); if (qtd < 30 && (d == null || faltaEscolher() || qtd < d)) qtd++; atualizarBotao(); };
   $("menos").onclick = () => { if (qtd > 1) qtd--; atualizarBotao(); };
+
+  // "me avise quando chegar": o cliente deixa o WhatsApp e a loja vê a lista no painel
+  function mostrarAviseMe() {
+    if (item.tipo !== "produto" || $("aviseMe")) return;
+    const box = document.createElement("div");
+    box.id = "aviseMe"; box.className = "avise-me";
+    box.innerHTML = `<h3 class="titulo-etapa">Me avise quando chegar</h3>
+      <p class="dica">Deixe seu WhatsApp: a loja te chama quando esse produto voltar.</p>
+      <div class="linha-form"><input class="campo" id="amNome" placeholder="Seu nome" maxlength="60" autocomplete="name">
+      <input class="campo" id="amTel" placeholder="WhatsApp com DDD" inputmode="tel" maxlength="20" autocomplete="tel"></div>
+      <button class="btn-principal" id="amEnviar" type="button">Quero ser avisado</button><p class="erro" id="amErro"></p>`;
+    $("confirmarItem").insertAdjacentElement("beforebegin", box);
+    try { const cli = ler("cliente", {}); if (cli.nome) $("amNome").value = cli.nome; if (cli.telefone) $("amTel").value = cli.telefone; } catch (e) {}
+    $("amEnviar").onclick = async () => {
+      const tel = $("amTel").value.replace(/\D/g, "");
+      if (tel.length < 10) return $("amErro").textContent = "Escreva o WhatsApp com DDD.";
+      $("amEnviar").disabled = true;
+      const { error } = await banco.rpc("avise_me", { p_produto: item.id, p_nome: $("amNome").value.trim(), p_tel: tel });
+      $("amEnviar").disabled = false;
+      if (error) return $("amErro").textContent = "Não deu agora. Tente de novo daqui a pouco.";
+      box.innerHTML = `<p class="avise-ok">✓ Pronto! Você vai ser avisado(a) quando chegar.</p>`;
+    };
+  }
 
   $("confirmarItem").onclick = () => {
     juntarNaSacola(linhaAtual());

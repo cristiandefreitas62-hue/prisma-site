@@ -6,19 +6,19 @@
 <meta name="robots" content="noindex">
 <title>Painel da loja | Prisma</title>
 <meta name="theme-color" content="#000000">
-<link rel="icon" href="icone.png?v=p27">
+<link rel="icon" href="icone.png?v=p29">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="variables.css?v=p27">
-<link rel="stylesheet" href="style.css?v=p27">
-<link rel="stylesheet" href="admin.css?v=p27">
-<link rel="stylesheet" href="elegante.css?v=p27">
+<link rel="stylesheet" href="variables.css?v=p29">
+<link rel="stylesheet" href="style.css?v=p29">
+<link rel="stylesheet" href="admin.css?v=p29">
+<link rel="stylesheet" href="elegante.css?v=p29">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icone-192.png">
 </head>
 <body>
 <header class="topo" style="padding:14px 18px">
   <div class="topo-inner">
-    <img src="logo.svg?v=p27" alt="" class="logo-prisma" style="width:52px;height:52px">
+    <img src="logo.svg?v=p29" alt="" class="logo-prisma" style="width:52px;height:52px">
     <div style="flex:1;min-width:0">
       <div class="marca" style="font-size:30px" id="nomeLojaPainel">PAINEL DA LOJA</div>
       <div class="frase">Painel Prisma</div>
@@ -100,6 +100,8 @@
     <div class="menu-extra escondido" id="menuExtra">
       <button data-sec="cardapio">Produtos<span class="n escondido" id="nBaixo"></span></button>
       <button data-sec="estoque">Estoque<span class="n escondido" id="nEstoque"></span></button>
+      <button data-sec="clientes">Clientes<span class="n escondido" id="nAvisos"></span></button>
+      <button data-sec="orcamentos">Orçamentos<span class="n escondido" id="nOrc"></span></button>
       <button data-sec="relatorios">Relatórios</button>
       <button data-sec="despesas">Despesas e lucro<span class="n escondido" id="nDesp"></span></button>
       <button data-sec="promocoes">Promoções</button>
@@ -107,6 +109,43 @@
       <button data-sec="config">Configurações</button>
     </div>
   </nav>
+
+  <!-- CLIENTES -->
+  <section class="sec escondido" id="sec-clientes">
+    <div class="bloco" id="blocoAvisos">
+      <h3 class="titulo-serif">Esperando produto chegar</h3>
+      <p class="dica">Clientes que pediram "me avise quando chegar". Quando o produto voltar, toque em <strong>Avisar</strong>: abre o WhatsApp com a mensagem pronta.</p>
+      <div id="listaAvisos" style="margin-top:10px"></div>
+    </div>
+    <div class="bloco">
+      <div class="linha-form" style="align-items:center">
+        <h3 class="titulo-serif" style="flex:1">Clientes da loja</h3>
+        <input class="campo" id="cliBusca" placeholder="🔎 Procurar por nome ou telefone" style="max-width:280px">
+      </div>
+      <div class="filtro-cli" id="cliFiltro">
+        <button class="opcao marcada" data-f="todos">Todos</button>
+        <button class="opcao" data-f="sumidos">Sumidos há 30+ dias</button>
+        <button class="opcao" data-f="melhores">Melhores clientes</button>
+      </div>
+      <div class="cards-resumo" id="cliCards"></div>
+      <div id="listaClientes"></div>
+      <p class="dica" style="margin-top:10px">💡 Por privacidade (LGPD), o telefone de pedidos muito antigos é apagado sozinho.</p>
+    </div>
+  </section>
+
+  <!-- ORÇAMENTOS -->
+  <section class="sec escondido" id="sec-orcamentos">
+    <div class="bloco">
+      <h3 class="titulo-serif">Orçamentos</h3>
+      <p class="dica">Para montar um orçamento: vá em <strong id="orcAba">Comanda</strong>, coloque os produtos e toque em <strong>Salvar como orçamento</strong>. Aqui você imprime (ou salva em PDF), manda no WhatsApp e, quando o cliente aprovar, transforma em venda.</p>
+      <div class="filtro-cli" id="orcFiltro">
+        <button class="opcao marcada" data-f="aberto">Em aberto</button>
+        <button class="opcao" data-f="aprovado">Aprovados</button>
+        <button class="opcao" data-f="recusado">Recusados</button>
+      </div>
+      <div id="listaOrc"></div>
+    </div>
+  </section>
 
   <!-- RESUMO (gráficos) -->
   <section class="sec escondido" id="sec-inicio">
@@ -261,6 +300,8 @@
         <div class="so-loja"><label>Tamanhos <span class="dica">(separe com vírgula — o cliente escolhe um)</span></label><input class="campo" id="jpTamanhos" maxlength="300" placeholder="Ex.: P, M, G, GG  ou  36, 38, 40"></div>
         <div class="so-loja"><label>Cores <span class="dica">(separe com vírgula — o cliente escolhe uma)</span></label><input class="campo" id="jpCores" maxlength="300" placeholder="Ex.: Preto, Branco, Azul"></div>
         <div class="largo so-loja"><label>Serve em / compatibilidade <span class="dica">(opcional — para autopeças: carros, modelos e anos)</span></label><textarea class="campo" id="jpCompat" rows="2" maxlength="1000" placeholder="Ex.: Gol G5 2009 a 2016, Voyage 2010 a 2016, Fox 1.6"></textarea></div>
+        <div class="largo so-loja"><label>Estoque por tamanho e cor <span class="dica">(opcional — quantas peças tem de cada. Deixe tudo vazio para não controlar)</span></label>
+          <div id="jpGrade" class="grade-estoque"></div></div>
         <div class="so-pedidos"></div>
         <div class="largo">
           <label class="check"><input type="checkbox" id="jpOpcoes"> Mostrar "tirar itens" e "extras"</label>
@@ -291,6 +332,7 @@
         <div class="linha-form" style="margin-top:8px">
           <label class="so-comanda" style="flex:0 0 130px">Mesa <span class="dica">(opcional)</span><input class="campo" id="mesaNum" inputmode="numeric" placeholder="Ex.: 5" maxlength="10"></label>
           <label style="flex:1">Nome do cliente <span class="dica">(opcional)</span><input class="campo" id="mesaNome" maxlength="60"></label>
+          <label class="so-loja" style="flex:1">WhatsApp <span class="dica">(opcional)</span><input class="campo" id="mesaTel" inputmode="tel" maxlength="20" placeholder="(16) 99999-9999"></label>
         </div>
         <div class="mesa-nums so-comanda" id="mesaNums"></div>
         <div id="mesaItens"><p class="vazio">Nenhum item ainda.</p></div>
@@ -308,6 +350,8 @@
         <label class="check"><input type="checkbox" id="mesaImprimir" checked> Imprimir a comanda ao enviar</label>
         <p class="erro" id="mesaErro"></p>
         <button class="btn-principal" id="mesaEnviar">Enviar pedido</button>
+        <button class="btn-sec" id="mesaOrcamento" type="button" style="width:100%;margin-top:8px">📄 Salvar como orçamento</button>
+        <p class="dica escondido" id="mesaOrcAviso" style="margin-top:6px"></p>
       </div>
     </div>
   </section>
@@ -454,6 +498,13 @@
         <input class="campo" id="cfAlerta" inputmode="numeric" style="max-width:110px" placeholder="30"><span>minutos</span>
       </div>
 
+      <p style="margin-top:18px;font-weight:800">🎁 Cartão fidelidade</p>
+      <p class="dica">A cada tantos pedidos feitos pelo site com o mesmo WhatsApp, o cliente ganha um desconto sozinho. Deixe 0 para desligar.</p>
+      <div class="linha-form" style="margin-top:6px;align-items:center">
+        <span>A cada</span><input class="campo" id="cfFidMeta" inputmode="numeric" style="max-width:90px" placeholder="10"><span>pedidos, ganha</span>
+        <input class="campo" id="cfFidPct" inputmode="numeric" style="max-width:90px" placeholder="10"><span>% de desconto</span>
+      </div>
+
       <p style="margin-top:18px;font-weight:800">Redes sociais <span class="dica">(deixe em branco se não usar)</span></p>
       <label>📷 Instagram</label>
       <input class="campo" id="cfInsta" placeholder="@sualoja" style="max-width:420px">
@@ -490,11 +541,27 @@
   </div>
 </div>
 
+<!-- Janela: termo de uso (primeiro acesso) -->
+<div class="fundo escondido" id="janelaTermos">
+  <div class="janela" style="max-width:560px">
+    <div class="janela-topo"><div><h2>Termos de uso da Prisma</h2><p class="desc">Antes de começar, leia e aceite os termos.</p></div></div>
+    <ul class="termos-resumo">
+      <li>A Prisma oferece o catálogo e o painel. A <strong>loja</strong> vende, entrega, recebe e atende os clientes dela.</li>
+      <li>A senha é pessoal. A mensalidade atrasada pode tirar o catálogo do ar até o pagamento.</li>
+      <li>Os dados dos clientes são da loja. A Prisma só guarda para o sistema funcionar, e o contato de pedidos antigos é apagado sozinho (LGPD).</li>
+      <li>É proibido vender produtos ilegais, enganar clientes ou mandar spam.</li>
+    </ul>
+    <p><a href="termos.html" target="_blank" class="link-termos">Ler os termos completos ↗</a></p>
+    <label class="check" style="margin-top:12px"><input type="checkbox" id="tmAceito"> Li e aceito os termos de uso</label>
+    <button class="btn-principal" id="tmAceitar" disabled>Aceitar e continuar</button>
+  </div>
+</div>
+
 <div class="toast escondido" id="toast"></div>
 
-<script src="config.js?v=p27"></script>
+<script src="config.js?v=p29"></script>
 <script src="supabase.js?v=2.120.0"></script>
-<script src="comum.js?v=p27"></script>
-<script src="admin.js?v=p27"></script>
+<script src="comum.js?v=p29"></script>
+<script src="admin.js?v=p29"></script>
 </body>
 </html>
