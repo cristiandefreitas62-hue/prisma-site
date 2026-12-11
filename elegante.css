@@ -193,3 +193,23 @@ footer#rodape{border-top:1px solid var(--linha)!important}
 .demo-link{font-size:13px;color:var(--cinza);word-break:break-all;margin-top:auto;padding-top:8px}
 .demo-card .linha-form{margin-top:6px}
 .demo-card a.btn-principal{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+
+/* troco automático */
+#janelaTroco{align-items:center}
+.troco-linha{display:flex;justify-content:space-between;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--linha)}
+.troco-linha strong{font-family:var(--fonte-titulo);font-size:30px}
+.troco-campo{font-size:26px!important;padding:14px 16px!important;text-align:right;letter-spacing:1px}
+.troco-notas{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.troco-notas button{background:transparent!important;color:var(--creme)!important;border:1px solid var(--linha-forte)!important;border-radius:4px!important;padding:9px 12px!important;font-size:12px!important}
+.troco-notas button.on{border-color:var(--neon)!important;color:var(--neon)!important}
+.troco-resultado{display:flex;justify-content:space-between;align-items:center;margin:16px 0 6px;padding:16px 18px;border:1px solid var(--linha);border-radius:6px;background:#050505}
+.troco-resultado span{text-transform:uppercase;letter-spacing:2px;font-size:11px;color:var(--cinza)}
+.troco-resultado strong{font-family:var(--fonte-titulo);font-size:40px;line-height:1}
+.troco-resultado.ok{border-color:rgba(57,255,110,.5)}.troco-resultado.ok strong{color:var(--neon)}
+.troco-resultado.falta{border-color:rgba(229,72,77,.6)}.troco-resultado.falta strong{color:#ff8a8a;font-size:26px}
+
+/* Venda no balcão (lojas): escolha de tamanho e cor na linha */
+.mesa-escolha{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.mesa-escolha>span{text-transform:uppercase;letter-spacing:1.6px;font-size:10px;color:var(--cinza);margin-right:4px;min-width:62px}
+.mesa-escolha .chip-mesa{background:transparent!important;color:var(--creme)!important;border:1px solid var(--linha-forte)!important;border-radius:4px!important;padding:6px 10px!important;font-size:12px!important}
+.mesa-escolha .chip-mesa.marcado{border-color:var(--neon)!important;color:var(--neon)!important}

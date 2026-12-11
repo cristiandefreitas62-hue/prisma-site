@@ -6,19 +6,19 @@
 <meta name="robots" content="noindex">
 <title>Painel da loja | Prisma</title>
 <meta name="theme-color" content="#000000">
-<link rel="icon" href="icone.png?v=p21">
+<link rel="icon" href="icone.png?v=p23">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="variables.css?v=p21">
-<link rel="stylesheet" href="style.css?v=p21">
-<link rel="stylesheet" href="admin.css?v=p21">
-<link rel="stylesheet" href="elegante.css?v=p21">
+<link rel="stylesheet" href="variables.css?v=p23">
+<link rel="stylesheet" href="style.css?v=p23">
+<link rel="stylesheet" href="admin.css?v=p23">
+<link rel="stylesheet" href="elegante.css?v=p23">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icone-192.png">
 </head>
 <body>
 <header class="topo" style="padding:14px 18px">
   <div class="topo-inner">
-    <img src="logo.svg?v=p21" alt="" class="logo-prisma" style="width:52px;height:52px">
+    <img src="logo.svg?v=p23" alt="" class="logo-prisma" style="width:52px;height:52px">
     <div style="flex:1;min-width:0">
       <div class="marca" style="font-size:30px" id="nomeLojaPainel">PAINEL DA LOJA</div>
       <div class="frase">Painel Prisma</div>
@@ -289,10 +289,10 @@
       <div class="bloco mesa-comanda" id="mesaComanda">
         <h3 class="titulo-serif">Comanda</h3>
         <div class="linha-form" style="margin-top:8px">
-          <label style="flex:0 0 130px">Mesa <span class="dica">(opcional)</span><input class="campo" id="mesaNum" inputmode="numeric" placeholder="Ex.: 5" maxlength="10"></label>
+          <label class="so-comanda" style="flex:0 0 130px">Mesa <span class="dica">(opcional)</span><input class="campo" id="mesaNum" inputmode="numeric" placeholder="Ex.: 5" maxlength="10"></label>
           <label style="flex:1">Nome do cliente <span class="dica">(opcional)</span><input class="campo" id="mesaNome" maxlength="60"></label>
         </div>
-        <div class="mesa-nums" id="mesaNums"></div>
+        <div class="mesa-nums so-comanda" id="mesaNums"></div>
         <div id="mesaItens"><p class="vazio">Nenhum item ainda.</p></div>
         <label for="mesaObs" style="margin-top:10px">📝 Observação do pedido</label>
         <input class="campo" id="mesaObs" maxlength="300" placeholder="Algum recado?">
@@ -473,11 +473,28 @@
   </section>
 </div>
 
+<!-- Janela: troco automático (pagamento em dinheiro) -->
+<div class="fundo escondido" id="janelaTroco">
+  <div class="janela" style="max-width:460px">
+    <div class="janela-topo">
+      <div><h2>Pagamento em dinheiro</h2><p class="desc" id="trQuem"></p></div>
+      <button class="fechar" id="trFechar" aria-label="Fechar">×</button>
+    </div>
+    <div class="troco-linha"><span>Total</span><strong id="trTotal">R$ 0,00</strong></div>
+    <label for="trRecebido" style="margin-top:12px;display:block">Valor recebido do cliente</label>
+    <input class="campo troco-campo" id="trRecebido" inputmode="decimal" placeholder="0,00" autocomplete="off">
+    <div class="troco-notas" id="trNotas"></div>
+    <div class="troco-resultado" id="trResultado"><span>Troco</span><strong id="trTroco">R$ 0,00</strong></div>
+    <p class="erro" id="trErro"></p>
+    <button class="btn-principal" id="trConfirmar">Confirmar</button>
+  </div>
+</div>
+
 <div class="toast escondido" id="toast"></div>
 
-<script src="config.js?v=p21"></script>
+<script src="config.js?v=p23"></script>
 <script src="supabase.js?v=2.120.0"></script>
-<script src="comum.js?v=p21"></script>
-<script src="admin.js?v=p21"></script>
+<script src="comum.js?v=p23"></script>
+<script src="admin.js?v=p23"></script>
 </body>
 </html>

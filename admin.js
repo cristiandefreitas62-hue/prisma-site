@@ -227,7 +227,7 @@ async function entrarPainel() {
   }
   $("nomeLojaPainel").textContent = lojaInfo.nome;
   document.body.classList.toggle("modelo-catalogo", lojaInfo.modelo === "catalogo");
-  trocarPalavraCombo(document.querySelector('#menu [data-sec="combos"]')); trocarPalavraCombo($("sec-combos"));
+  trocarPalavraCombo(document.querySelector('#menu [data-sec="combos"]')); trocarPalavraCombo($("sec-combos")); ajustarVendaLoja();
   document.title = "Painel | " + lojaInfo.nome;
   if (minhasLojas.length > 1) {
     const sel = $("selLoja");
@@ -1286,7 +1286,7 @@ async function abrirMesa() {
 }
 function desenharMesaCardapio() {
   const f = slug($("mesaBusca").value).replace(/-/g, " ").trim();
-  const bate = (p) => !f || slug(p.nome + " " + (p.codigo || "")).replace(/-/g, " ").includes(f);
+  const bate = (p) => !f || slug(p.nome + " " + (p.codigo || "") + " " + (p.marca || "")).replace(/-/g, " ").includes(f);
   let html = "", chips = [];
   const naComanda = (tipo, id) => comanda.filter(l => l.tipo === tipo && l.id === id).reduce((s, l) => s + l.qtd, 0);
   const qtdTag = n => n ? `<em class="mesa-qtd">${n}</em>` : "";
@@ -1300,9 +1300,9 @@ function desenharMesaCardapio() {
   });
   const cb = combosMesa.filter(bate);
   if (cb.length) {
-    chips.push(`<button type="button" class="chip-cat" data-ir="mcatcombo">🔥 Combos</button>`);
-    html += `<p class="grupo-titulo" id="mcatcombo">Combos</p><div class="mesa-lista">` + cb.map(c =>
-    `<button class="mesa-item ${naComanda("combo", c.id) ? "tem" : ""}" data-tipo="combo" data-id="${esc(c.id)}" data-nome="Combo ${esc(c.nome)}"><span>${qtdTag(naComanda("combo", c.id))}🔥 ${esc(c.nome)}</span><strong>${dinheiro(c.preco)}</strong></button>`).join("") + `</div>`;
+    chips.push(`<button type="button" class="chip-cat" data-ir="mcatcombo">${kit("🔥 Combos")}</button>`);
+    html += `<p class="grupo-titulo" id="mcatcombo">${kit("Combos")}</p><div class="mesa-lista">` + cb.map(c =>
+    `<button class="mesa-item ${naComanda("combo", c.id) ? "tem" : ""}" data-tipo="combo" data-id="${esc(c.id)}" data-nome="${kit("Combo")} ${esc(c.nome)}"><span>${qtdTag(naComanda("combo", c.id))}🔥 ${esc(c.nome)}</span><strong>${dinheiro(c.preco)}</strong></button>`).join("") + `</div>`;
   }
   $("mesaCats").innerHTML = chips.length > 1 ? chips.join("") : "";
   $("mesaCardapio").innerHTML = html || `<p class="vazio">Nada encontrado.</p>`;
@@ -1310,17 +1310,21 @@ function desenharMesaCardapio() {
 $("mesaBusca").addEventListener("input", desenharMesaCardapio);
 $("mesaCardapio").addEventListener("click", e => {
   const b = e.target.closest(".mesa-item"); if (!b) return;
-  const igual = comanda.find(l => l.tipo === b.dataset.tipo && l.id === b.dataset.id && !l.sem.length && !l.add.length && !l.obs);
+  const pv = b.dataset.tipo === "produto" ? produtos.find(x => x.id === b.dataset.id) : null;
+  const lista = t => String(t || "").split(",").map(x => x.trim()).filter(Boolean);
+  const tams = pv ? lista(pv.tamanhos) : [], cores = pv ? lista(pv.cores) : [];
+  const igual = (tams.length || cores.length) ? null : comanda.find(l => l.tipo === b.dataset.tipo && l.id === b.dataset.id && !l.sem.length && !l.add.length && !l.obs);
   if (igual) igual.qtd++;
   else if (b.dataset.tipo === "combo") {
     const c = combosMesa.find(x => x.id === b.dataset.id);
-    comanda.push({ tipo: "combo", id: c.id, nome: "Combo " + c.nome, preco: Number(c.preco), qtd: 1, obs: "", sem: [], add: [], opcoes: false, ingr: [] });
+    comanda.push({ tipo: "combo", id: c.id, nome: kit("Combo ") + c.nome, preco: Number(c.preco), qtd: 1, obs: "", sem: [], add: [], opcoes: false, ingr: [] });
   } else {
     const p = produtos.find(x => x.id === b.dataset.id);
-    comanda.push({ tipo: "produto", id: p.id, nome: p.nome, bebida: /bebida/i.test(p.categoria || ""), preco: precoProd(p), qtd: 1, obs: "", sem: [], add: [], opcoes: p.tem_opcoes, ingr: p.tem_opcoes ? ingrDoLanche(p.descricao) : [] });
+    comanda.push({ tipo: "produto", id: p.id, nome: p.nome, bebida: /bebida/i.test(p.categoria || ""), preco: precoProd(p), qtd: 1, obs: "", sem: [], add: [], opcoes: p.tem_opcoes, ingr: p.tem_opcoes ? ingrDoLanche(p.descricao) : [],
+      tams, cores, tam: "", cor: "" });
   }
   desenharComanda();
-  aviso("✓ " + b.dataset.nome + " na comanda");
+  aviso("✓ " + b.dataset.nome + (ehVendaLoja() ? " na venda" : " na comanda"));
 });
 function totalLinha(l) { return (l.preco + l.add.reduce((s, a) => s + a.preco * a.qtd, 0)) * l.qtd; }
 function desenharComanda() {
@@ -1333,6 +1337,8 @@ function desenharComanda() {
         <span class="mesa-valor">${dinheiro(totalLinha(l))}</span>
       </div>
       ${mudancas(l) ? `<p class="mesa-mudancas">${mudancas(l)}</p>` : ""}
+      ${(l.tams || []).length ? `<div class="mesa-escolha"><span>Tamanho</span>${l.tams.map(t => `<button class="chip-mesa ${l.tam === t ? "marcado" : ""}" data-m="tam" data-v="${esc(t)}">${esc(t)}</button>`).join("")}</div>` : ""}
+      ${(l.cores || []).length ? `<div class="mesa-escolha"><span>Cor</span>${l.cores.map(t => `<button class="chip-mesa ${l.cor === t ? "marcado" : ""}" data-m="cor" data-v="${esc(t)}">${esc(t)}</button>`).join("")}</div>` : ""}
       ${l.ingr.length || (l.opcoes && ativos.length) ? `<div class="mesa-abas">
         ${l.ingr.length ? `<button class="mesa-aba ${l.painel === "tirar" ? "on" : ""}" data-m="painel" data-v="tirar">➖ Tirar</button>` : ""}
         ${l.opcoes && ativos.length ? `<button class="mesa-aba ${l.painel === "add" ? "on" : ""}" data-m="painel" data-v="add">➕ Extra</button>` : ""}
@@ -1377,6 +1383,8 @@ $("mesaBarra").onclick = () => $("mesaComanda").scrollIntoView({ behavior: "smoo
 $("mesaItens").addEventListener("click", e => {
   const b = e.target.closest("button[data-m]"); if (!b) return;
   const l = comanda[b.closest("[data-n]").dataset.n];
+  if (b.dataset.m === "tam") l.tam = l.tam === b.dataset.v ? "" : b.dataset.v;
+  if (b.dataset.m === "cor") l.cor = l.cor === b.dataset.v ? "" : b.dataset.v;
   if (b.dataset.m === "mais") l.qtd++;
   if (b.dataset.m === "menos") { l.qtd--; if (l.qtd <= 0) comanda.splice(comanda.indexOf(l), 1); }
   if (b.dataset.m === "sem") { const v = b.dataset.v; l.sem = l.sem.includes(v) ? l.sem.filter(x => x !== v) : l.sem.concat(v); }
@@ -1410,16 +1418,26 @@ $("mesaEnviar").onclick = async () => {
   document.querySelectorAll(".mesa-obs").forEach(el => { comanda[el.closest("[data-n]").dataset.n].obs = el.value.trim(); });
   const nomeCli = $("mesaNome").value.trim();
   const mesa = $("mesaNum").value.trim() || (nomeCli ? ("Balcão · " + nomeCli).slice(0, 20) : "Balcão");   // mesa é opcional
-  if (!comanda.length) { erro.textContent = "Coloque pelo menos um item na comanda."; return; }
+  if (!comanda.length) { erro.textContent = ehVendaLoja() ? "Coloque pelo menos um produto na venda." : "Coloque pelo menos um item na comanda."; return; }
+  const semEscolha = comanda.find(l => ((l.tams || []).length && !l.tam) || ((l.cores || []).length && !l.cor));
+  if (semEscolha) { erro.textContent = `Escolha ${(semEscolha.tams || []).length && !semEscolha.tam ? "o tamanho" : "a cor"} de ${semEscolha.nome}.`; return; }
   if (pagMesa === "A prazo" && !$("mesaNome").value.trim()) { erro.textContent = "Para vender a prazo, escreva o nome do cliente."; $("mesaNome").focus(); return; }
+  let trocoMsg = "", trCmd = null;
+  if (pagMesa === "Dinheiro") {
+    const totalCmd = comanda.reduce((s, l) => s + totalLinha(l), 0);
+    trCmd = await pedirTroco(totalCmd, nomeMesa(mesa));
+    if (!trCmd) return;
+    if (trCmd.troco > 0) trocoMsg = ` · Troco: ${dinheiro(trCmd.troco)} 💵`;
+  }
   const botao = $("mesaEnviar"); botao.disabled = true; botao.textContent = "Enviando...";
   const pedido = {
     tipo: "mesa", mesa, cliente_nome: nomeCli || (/^\d+$/.test(mesa) ? null : "Balcão"), pagamento: pagMesa,
     observacao: $("mesaObs").value.trim(),
-    itens: comanda.map(l => ({ tipo: l.tipo, id: l.id, qtd: l.qtd, obs: l.obs, sem: l.sem, add: l.add.map(a => ({ id: a.id, qtd: a.qtd })) }))
+    itens: comanda.map(l => ({ tipo: l.tipo, id: l.id, qtd: l.qtd, sem: l.sem, add: l.add.map(a => ({ id: a.id, qtd: a.qtd })),
+      obs: [l.tam ? "Tamanho " + l.tam : "", l.cor ? "Cor " + l.cor : "", l.obs].filter(Boolean).join(" · ").slice(0, 140) }))
   };
   const { data, error } = await banco.rpc("criar_pedido", { p: pedido });
-  botao.disabled = false; botao.textContent = "Enviar pedido";
+  botao.disabled = false; botao.textContent = ehVendaLoja() ? "Registrar venda" : "Enviar pedido";
   if (error || !data || !data.length) {
     const m = error ? error.message || "" : "";
     erro.textContent = m.includes("SEM_ESTOQUE") ? "Acabou o estoque de: " + m.split("SEM_ESTOQUE:")[1]
@@ -1430,7 +1448,16 @@ $("mesaEnviar").onclick = async () => {
     return;
   }
   const { pedido_id, pedido_numero } = data[0];
-  aviso(`Pedido #${pedido_numero} (${nomeMesa(mesa)}) enviado! 🍽️`);
+  if (ehVendaLoja() && !["Pagar no final", "A prazo"].includes(pagMesa)) {
+    await banco.from("pedidos").update({ status: "finalizado", pago: true, pago_em: new Date().toISOString() }).eq("id", pedido_id);
+  }
+  if (trCmd) {
+    const totSrv = Number(data[0].pedido_total) || trCmd.total;   // o total oficial vem do banco
+    trCmd.total = totSrv; trCmd.troco = Math.max(0, Math.round((trCmd.recebido - totSrv) * 100) / 100);
+    trocoMsg = trCmd.troco > 0 ? ` · Troco: ${dinheiro(trCmd.troco)} 💵` : "";
+    trocoMsg += await lancarTroco(nomeMesa(mesa) + " #" + pedido_numero, trCmd);
+  }
+  aviso(ehVendaLoja() ? `Venda #${pedido_numero} registrada ✅${trocoMsg}` : `Pedido #${pedido_numero} (${nomeMesa(mesa)}) enviado! 🍽️${trocoMsg}`);
   if ($("mesaImprimir").checked) {
     const { data: pd } = await banco.from("pedidos").select("*").eq("id", pedido_id).maybeSingle();
     if (pd) imprimirComanda(pd);
@@ -1479,7 +1506,9 @@ async function receberPrazo(e) {
   const forma = b.dataset.forma || "Dinheiro";
   const { data: ped } = await banco.from("pedidos").select("*").eq("id", b.dataset.recebi).maybeSingle();
   if (!ped) return;
-  if (!confirm(`Recebeu ${dinheiro(ped.total)} de ${ped.cliente_nome} em ${forma}?`)) return;
+  let trPrazo = null;
+  if (forma === "Dinheiro") { trPrazo = await pedirTroco(ped.total, ped.cliente_nome + " · #" + ped.numero); if (!trPrazo) return; }
+  else if (!confirm(`Recebeu ${dinheiro(ped.total)} de ${ped.cliente_nome} em ${forma}?`)) return;
   b.disabled = true;
   const { error } = await banco.from("pedidos").update({ pago: true, pago_em: new Date().toISOString() }).eq("id", ped.id);
   if (deuErro(error)) { b.disabled = false; return; }
@@ -1494,7 +1523,8 @@ async function receberPrazo(e) {
       extra = e2 ? " (lance a entrada no caixa à mão)" : " e entrou no caixa 💵";
     } else extra = " (o caixa está fechado: lance a entrada quando abrir)";
   }
-  aviso("A prazo recebido ✅" + extra); carregarPrazo();
+  if (trPrazo) extra += await lancarTroco("A prazo " + ped.cliente_nome + " #" + ped.numero, trPrazo);
+  aviso("A prazo recebido ✅" + (trPrazo && trPrazo.troco > 0 ? ` · Troco: ${dinheiro(trPrazo.troco)}` : "") + extra); carregarPrazo();
   if (secaoAtual === "caixa") carregarCaixa();
 }
 
@@ -1545,6 +1575,9 @@ const lerValor = id => { const n = parseFloat(String($(id).value).replace(/\./g,
 
 // "Recebido" anotado à mão no caixa (venda no balcão). Pix e cartão não entram na gaveta.
 const RECEBIDO = { dinheiro: "💵 Recebido em dinheiro", pix: "💠 Recebido no Pix", debito: "💳 Recebido no cartão de débito", credito: "💳 Recebido no cartão de crédito" };
+// lançamentos do troco: só detalham a venda em dinheiro (a venda já entra na gaveta pelo pedido)
+const DETALHE = { recebido: "🧾 Recebido em dinheiro · ", troco: "🪙 Troco devolvido · " };
+const ehDetalhe = m => [DETALHE.recebido, DETALHE.troco].some(t => String(m.descricao || "").startsWith(t));
 const foraDaGaveta = m => m.tipo === "entrada" && [RECEBIDO.pix, "💳 Recebido no cartão"].some(t => String(m.descricao || "").startsWith(t));
 const somaMov = (movs, t) => movs.filter(m => m.tipo === "entrada" && String(m.descricao || "").startsWith(t)).reduce((s, m) => s + Number(m.valor), 0);
 
@@ -1563,9 +1596,9 @@ function resumoCaixa(c, movs, peds) {
     credito: grupo(p => pag(p).startsWith("Cartão") && pag(p) !== "Cartão de débito"),   // "Cartão" sem dizer qual conta como crédito
     prazo: grupo(p => pag(p) === "A prazo"),
     noFinal: grupo(p => pag(p) === "Pagar no final"),
-    entradas: movs.filter(m => m.tipo === "entrada" && !foraDaGaveta(m)).reduce((s, m) => s + Number(m.valor), 0),
+    entradas: movs.filter(m => m.tipo === "entrada" && !foraDaGaveta(m) && !ehDetalhe(m)).reduce((s, m) => s + Number(m.valor), 0),
     recDinheiro: somaMov(movs, RECEBIDO.dinheiro), recPix: somaMov(movs, RECEBIDO.pix), recDebito: somaMov(movs, RECEBIDO.debito), recCredito: somaMov(movs, RECEBIDO.credito),
-    saidas: movs.filter(m => m.tipo === "saida").reduce((s, m) => s + Number(m.valor), 0),
+    saidas: movs.filter(m => m.tipo === "saida" && !ehDetalhe(m)).reduce((s, m) => s + Number(m.valor), 0),
     total: vale.reduce((s, p) => s + Number(p.total), 0), pedidos: vale.length
   };
   r.recebido = r.recDinheiro + r.recPix + r.recDebito + r.recCredito;
@@ -1685,7 +1718,7 @@ async function carregarCaixa() {
       <h3 style="margin-top:12px">Dinheiro tirado e recebido (${nMov})</h3>
       ${nMov ? (movs || []).map(m => `
         <div class="linha-lista"><span>${dataHoraCaixa(m.criado_em)} · ${esc(m.descricao || (m.tipo === "saida" ? "Tirado" : "Recebido"))}</span>
-          <span style="display:flex;gap:8px;align-items:center"><strong class="${m.tipo === "saida" ? "dif-menos" : foraDaGaveta(m) ? "" : "dif-mais"}">${m.tipo === "saida" ? "− " : "+ "}${dinheiro(m.valor)}${foraDaGaveta(m) ? ' <small class="dica">(fora da gaveta)</small>' : ""}</strong>
+          <span style="display:flex;gap:8px;align-items:center"><strong class="${m.tipo === "saida" ? "dif-menos" : foraDaGaveta(m) || ehDetalhe(m) ? "" : "dif-mais"}">${m.tipo === "saida" ? "− " : "+ "}${dinheiro(m.valor)}${foraDaGaveta(m) ? ' <small class="dica">(fora da gaveta)</small>' : ehDetalhe(m) ? ' <small class="dica">(detalhe da venda)</small>' : ""}</strong>
           <button class="mini del" data-apagar-mov="${m.id}" aria-label="Apagar">🗑</button></span></div>`).join("") : `<p class="vazio">Nada ainda.</p>`}
     </details>
 
@@ -1932,13 +1965,16 @@ $("listaContas").addEventListener("click", async e => {
   const m = b.dataset.fecharConta, forma = b.dataset.forma, lista = contasMesas[m] || [];
   if (!lista.length) return;
   const total = lista.reduce((s, p) => s + Number(p.total), 0);
-  let mudar;
+  let mudar, trConta = null;
   if (forma === "A prazo") {
     const nome = (prompt(`${nomeMesa(m)}: ${dinheiro(total)} a prazo.\nNome de quem vai pagar depois:`) || "").trim();
     if (!nome) return;
     mudar = { pagamento: "A prazo", cliente_nome: nome };
   } else {
-    if (!confirm(`Fechar a conta de ${nomeMesa(m)} (${dinheiro(total)}) pago em ${forma}?`)) return;
+    if (forma === "Dinheiro") {
+      trConta = await pedirTroco(total, "Conta de " + nomeMesa(m));
+      if (!trConta) return;
+    } else if (!confirm(`Fechar a conta de ${nomeMesa(m)} (${dinheiro(total)}) pago em ${forma}?`)) return;
     mudar = { pagamento: forma, pago: true, pago_em: new Date().toISOString() };
   }
   b.disabled = true;
@@ -1946,7 +1982,8 @@ $("listaContas").addEventListener("click", async e => {
     const { error } = await banco.from("pedidos").update(mudar).eq("id", p.id);
     if (deuErro(error)) { b.disabled = false; return; }
   }
-  aviso(`Conta de ${nomeMesa(m)} fechada ✅`);
+  const obsTroco = trConta ? await lancarTroco(nomeMesa(m), trConta) : "";
+  aviso(`Conta de ${nomeMesa(m)} fechada ✅` + (trConta && trConta.troco > 0 ? ` · Troco: ${dinheiro(trConta.troco)}` : "") + obsTroco);
   carregarContas(); carregarPedidos(); carregarCaixa();
 });
 
@@ -2127,7 +2164,7 @@ async function carregarDespesas(soAviso) {
   const [d, pv, cx] = await Promise.all([
     banco.from("despesas").select("*").or(`and(vencimento.gte.${iniS},vencimento.lt.${fimS}),and(pago_em.gte.${iniS},pago_em.lt.${fimS}),and(pago.eq.false,vencimento.lt.${iniS})`).order("vencimento"),
     banco.from("pedidos").select("total").neq("status", "cancelado").gte("criado_em", ini.toISOString()).lt("criado_em", fim.toISOString()).limit(20000),
-    banco.from("caixa_movimentos").select("valor").eq("tipo", "saida").gte("criado_em", ini.toISOString()).lt("criado_em", fim.toISOString())
+    banco.from("caixa_movimentos").select("valor,descricao").eq("tipo", "saida").gte("criado_em", ini.toISOString()).lt("criado_em", fim.toISOString())
   ]);
   if (d.error) {
     $("dLista").innerHTML = /despesas|relation|schema cache/i.test(d.error.message)
@@ -2136,7 +2173,7 @@ async function carregarDespesas(soAviso) {
   }
   despesas = d.data || [];
   const vendas = (pv.data || []).reduce((s, p) => s + Number(p.total), 0);
-  const saidas = (cx.data || []).reduce((s, x) => s + Number(x.valor), 0);
+  const saidas = (cx.data || []).filter(x => !ehDetalhe(x)).reduce((s, x) => s + Number(x.valor), 0);
   const pagasMes = despesas.filter(x => x.pago && x.pago_em >= iniS && x.pago_em < fimS);
   const gastos = pagasMes.reduce((s, x) => s + Number(x.valor), 0);
   const abertas = despesas.filter(x => !x.pago);
@@ -2244,4 +2281,79 @@ function trocarPalavraCombo(el) {
   const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   while (w.nextNode()) { const n = w.currentNode; if (/combo/i.test(n.nodeValue)) n.nodeValue = kit(n.nodeValue); }
   el.querySelectorAll("[placeholder]").forEach(i => { if (/combo/i.test(i.placeholder)) i.placeholder = kit(i.placeholder); });
+  // exemplos de loja (autopeças) no lugar dos de lanchonete
+  if ($("cbNome")) $("cbNome").placeholder = "Ex.: Revisão, Troca de óleo";
+  if ($("cbDesc")) $("cbDesc").placeholder = "Ex.: Filtro de óleo + filtro de ar + 4 litros de óleo";
+}
+
+/* ---------- Troco automático (pagamento em dinheiro) ----------
+   Abre uma janela: a pessoa digita (ou toca) quanto recebeu e o troco aparece na hora.
+   Devolve { recebido, troco } ou null se cancelar. */
+function pedirTroco(total, quem) {
+  total = Math.round(Number(total) * 100) / 100;
+  return new Promise(resolve => {
+    const j = $("janelaTroco");
+    $("trQuem").textContent = quem || "";
+    $("trTotal").textContent = dinheiro(total);
+    $("trRecebido").value = ""; $("trErro").textContent = "";
+    // atalhos: valor certinho e as notas que fazem sentido
+    const notas = [...new Set([total, ...[5, 10, 20, 50, 100, 200].map(n => Math.ceil(total / n) * n).filter(v => v > total)])]
+      .sort((a, b) => a - b).slice(0, 5);
+    $("trNotas").innerHTML = notas.map((v, i) => `<button type="button" data-v="${v}">${i === 0 && v === total ? "Valor certo" : dinheiro(v)}</button>`).join("");
+    const ler = () => { const v = num($("trRecebido").value); return isNaN(v) ? 0 : Math.round(v * 100) / 100; };
+    const mostrar = () => {
+      const r = ler(), t = Math.round((r - total) * 100) / 100;
+      $("trTroco").textContent = r ? (t >= 0 ? dinheiro(t) : "faltam " + dinheiro(-t)) : "R$ 0,00";
+      $("trResultado").classList.toggle("falta", r > 0 && t < 0);
+      $("trResultado").classList.toggle("ok", r > 0 && t >= 0);
+      $("trNotas").querySelectorAll("button").forEach(b => b.classList.toggle("on", Number(b.dataset.v) === r));
+    };
+    const fim = res => {
+      j.classList.add("escondido");
+      $("trRecebido").oninput = $("trNotas").onclick = $("trConfirmar").onclick = $("trFechar").onclick = j.onclick = $("trRecebido").onkeydown = null;
+      resolve(res);
+    };
+    $("trRecebido").oninput = mostrar;
+    $("trNotas").onclick = e => { const b = e.target.closest("button"); if (!b) return; $("trRecebido").value = Number(b.dataset.v).toFixed(2).replace(".", ","); mostrar(); };
+    $("trConfirmar").onclick = () => {
+      const r = ler() || total;   // vazio = recebeu o valor certo
+      if (r < total) return $("trErro").textContent = "O valor recebido é menor que o total.";
+      fim({ total, recebido: r, troco: Math.round((r - total) * 100) / 100 });
+    };
+    $("trRecebido").onkeydown = e => { if (e.key === "Enter") $("trConfirmar").click(); };
+    $("trFechar").onclick = () => fim(null);
+    j.onclick = e => { if (e.target === j) fim(null); };
+    mostrar();
+    j.classList.remove("escondido");
+    setTimeout(() => $("trRecebido").focus(), 50);
+  });
+}
+
+// lança no caixa aberto o detalhe do pagamento em dinheiro: quanto entrou e o troco que saiu
+async function lancarTroco(onde, tr) {
+  if (!tr) return "";
+  const { data: cx } = await banco.from("caixas").select("id,fechado_em").order("aberto_em", { ascending: false }).limit(5);
+  const aberto = (cx || []).find(c => !c.fechado_em);
+  if (!aberto) return " (caixa fechado: o troco não foi lançado)";
+  const linhas = [{ caixa_id: aberto.id, tipo: "entrada", valor: tr.recebido,
+    descricao: (DETALHE.recebido + onde + " · total " + dinheiro(tr.total)).slice(0, 120) }];
+  if (tr.troco > 0) linhas.push({ caixa_id: aberto.id, tipo: "saida", valor: tr.troco, descricao: (DETALHE.troco + onde).slice(0, 120) });
+  const { error } = await banco.from("caixa_movimentos").insert(linhas);
+  if (secaoAtual === "caixa") carregarCaixa();
+  return error ? " (lance o troco no caixa à mão)" : "";
+}
+
+/* ---------- Lojas (Catálogo): a aba "Comanda" vira "Venda" (venda no balcão) ---------- */
+function ehVendaLoja() { return document.body.classList.contains("modelo-catalogo"); }
+function ajustarVendaLoja() {
+  if (!ehVendaLoja()) return;
+  const bt = document.querySelector('#menu [data-sec="mesa"]'); if (bt) bt.textContent = "Venda";
+  const tit = document.querySelector("#mesaComanda h3"); if (tit) tit.textContent = "Venda no balcão";
+  $("mesaEnviar").textContent = "Registrar venda";
+  const imp = $("mesaImprimir").closest("label"); if (imp) imp.lastChild.nodeValue = " Imprimir o comprovante";
+  $("mesaBusca").placeholder = "🔎 Procurar produto (nome, código ou marca)";
+  if (pagMesa === "Pagar no final") {   // na loja, o cliente paga na hora: começa em Dinheiro
+    pagMesa = "Dinheiro";
+    $("mesaPag").querySelectorAll(".opcao").forEach(o => o.classList.toggle("marcada", o.dataset.valor === "Dinheiro"));
+  }
 }

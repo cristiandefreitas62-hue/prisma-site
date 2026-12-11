@@ -399,7 +399,11 @@ body.claro{--amarelo-texto:#167a3a}
 
 .links-login{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px}
 .btn-link{background:none;color:var(--amarelo-texto);font-weight:600;font-size:14px;padding:4px 0;text-decoration:underline}
-.modelo-catalogo #menu [data-sec="mesa"],.modelo-catalogo #menu [data-sec="estoque"],.modelo-catalogo .so-pedidos{display:none!important}
+.modelo-catalogo #menu [data-sec="estoque"],.modelo-catalogo .so-pedidos{display:none!important}
+/* Venda no balcão (lojas): sem mesa, com pagamento na hora */
+.modelo-catalogo .so-comanda{display:none!important}
+.modelo-catalogo #mesaPag{display:grid!important}
+.modelo-catalogo #mesaPag [data-valor="Pagar no final"]{display:none}
 
 /* ===== Resumo, despesas e atraso ===== */
 .cards-resumo{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;max-width:1272px;margin:0 auto 12px;width:calc(100% - 28px)}
