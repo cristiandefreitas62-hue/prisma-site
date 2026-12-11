@@ -91,8 +91,10 @@ $("entrar").onclick = async () => {
   if (modoLogin === "esqueci") {
     const email = $("email").value.trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return $("erroLogin").textContent = "Escreva o seu e-mail.";
+    const espera = esperaEmail(); if (espera) return $("erroLogin").textContent = espera;
     $("entrar").disabled = true;
     await banco.auth.resetPasswordForEmail(email, { redirectTo: linkVolta() });
+    guardar("ultimo_email_enviado", Date.now());
     $("entrar").disabled = false;
     okLogin("✅ Se esse e-mail tiver acesso, chegou um link para criar a nova senha. Olhe também a caixa de spam.");
     return;
@@ -167,6 +169,8 @@ $("criarSenha").onclick = async () => {
   try {
     const lib = await banco.rpc("email_liberado", { p_email: email });
     if (!lib.data) { $("erroLogin").textContent = "Esse e-mail ainda não foi liberado. Fale com a Prisma."; return; }
+    const espera = esperaEmail(); if (espera) return $("erroLogin").textContent = espera;
+    guardar("ultimo_email_enviado", Date.now());
     const { data, error } = await banco.auth.signUp({ email, password: s1, options: { emailRedirectTo: linkVolta() } });
     if (error) {
       $("erroLogin").textContent = /registered|exists/i.test(error.message) ? "Esse e-mail já tem senha. Use \"Entrar\" ou \"Esqueci a senha\"." : "Não deu certo. Tente de novo em alguns minutos.";
@@ -2357,4 +2361,10 @@ function ajustarVendaLoja() {
     pagMesa = "Dinheiro";
     $("mesaPag").querySelectorAll(".opcao").forEach(o => o.classList.toggle("marcada", o.dataset.valor === "Dinheiro"));
   }
+}
+
+// e-mails de senha: no máximo 1 por minuto neste aparelho (o Supabase também limita por hora)
+function esperaEmail() {
+  const falta = 60 - Math.floor((Date.now() - Number(ler("ultimo_email_enviado", 0))) / 1000);
+  return falta > 0 ? `Espere ${falta} segundos para pedir outro e-mail.` : "";
 }

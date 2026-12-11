@@ -326,8 +326,19 @@ if ($("paginaCarrinho")) {
       return;
     }
 
+    // chave do envio: se a internet cair e o cliente tocar de novo, o banco devolve o mesmo pedido (não duplica)
+    const marca = JSON.stringify(pedido);
+    let envio = ler("envio_pedido", null);
+    if (!envio || envio.marca !== marca) { envio = { marca, chave: (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)) }; guardar("envio_pedido", envio); }
+    pedido.chave = envio.chave;
     const { data, error } = await banco.rpc("criar_pedido", { p: pedido });
+    if (!error && data && data.length) guardar("envio_pedido", null);
     if (error || !data || !data.length) {
+      if (error && /fetch|network|Failed|Load failed/i.test(error.message || "")) {
+        botao.disabled = false; botao.textContent = "Tentar de novo";
+        erro.textContent = "📶 A internet falhou. Toque em \"Tentar de novo\" — o pedido não vai sair repetido.";
+        return;
+      }
       botao.disabled = false; botao.textContent = "Fazer pedido";
       const m = error ? error.message || "" : "";
       const cod = Object.keys(ERROS).find(k => m.includes(k));

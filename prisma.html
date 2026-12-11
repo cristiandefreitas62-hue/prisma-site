@@ -6,11 +6,11 @@
 <meta name="robots" content="noindex">
 <title>Painel Prisma</title>
 <meta name="theme-color" content="#000000">
-<link rel="icon" href="icone.png?v=p24">
+<link rel="icon" href="icone.png?v=p26">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="variables.css?v=p24">
-<link rel="stylesheet" href="style.css?v=p24">
-<link rel="stylesheet" href="admin.css?v=p24">
+<link rel="stylesheet" href="variables.css?v=p26">
+<link rel="stylesheet" href="style.css?v=p26">
+<link rel="stylesheet" href="admin.css?v=p26">
 <style>
   body{padding:0;background:var(--preto)}
   .app{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
@@ -120,20 +120,20 @@
   .meta .barra-bg i{background:linear-gradient(90deg,#16a862,#22d37a)}
   .item-menu.ativa{background:rgba(57,255,110,.14)}
 </style>
-<link rel="stylesheet" href="elegante.css?v=p24">
+<link rel="stylesheet" href="elegante.css?v=p26">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icone-192.png">
 </head>
 <body>
 
 <div class="topo-movel escondido" id="topoMovel">
-  <img src="logo.svg?v=p24" alt=""><b>PRISMA</b>
+  <img src="logo.svg?v=p26" alt=""><b>PRISMA</b>
   <button id="abrirMenu" aria-label="Abrir menu">☰</button>
 </div>
 
 <div class="app escondido" id="app">
   <aside class="lateral" id="lateral">
-    <div class="marca-lat"><img src="logo.svg?v=p24" alt=""><div><b>PRISMA</b><small>Painel Prisma</small></div></div>
+    <div class="marca-lat"><img src="logo.svg?v=p26" alt=""><div><b>PRISMA</b><small>Painel Prisma</small></div></div>
     <button class="item-menu ativa" data-sec="geral"><span class="ic">✦</span>Visão geral</button>
     <button class="item-menu" data-sec="lojas"><span class="ic">🏪</span>Lojas<span class="cont" id="nLojas">0</span></button>
     <button class="item-menu" data-sec="nova"><span class="ic">➕</span><span id="txtNova">Nova loja</span></button>
@@ -231,7 +231,8 @@
         <div class="grade-form">
           <div><label>Dono(a)</label><input class="campo" id="fDono" maxlength="60"></div>
           <div><label>WhatsApp</label><input class="campo" id="fTel" inputmode="tel" placeholder="(16) 99999-9999"></div>
-          <div><label>CNPJ ou CPF</label><input class="campo" id="fDoc" maxlength="20"></div>
+          <div><label>CNPJ ou CPF <span class="dica">(fica escondido)</span></label>
+            <div class="linha-form" style="margin-top:0"><input class="campo" id="fDoc" type="password" maxlength="20" autocomplete="off"><button class="btn-sec" id="fDocVer" type="button">Mostrar</button></div></div>
           <div><label>Cliente desde</label><input class="campo" type="date" id="fInicio"></div>
           <div class="largo"><label>Endereço</label><input class="campo" id="fEnd" maxlength="160"></div>
           <div class="largo"><label>Observações</label><textarea class="campo" id="fObs" rows="2" maxlength="1000"></textarea></div>
@@ -324,6 +325,9 @@
         <h2>Suspensão automática por atraso</h2>
         <p class="dica">Se a mensalidade passar desse número de dias sem pagamento, o catálogo da loja sai do ar sozinho (o painel da dona continua abrindo, com um aviso). Quando você marcar "Recebi", a loja volta sozinha. Coloque 0 para nunca suspender sozinho.</p>
         <div class="linha-form" style="margin-top:8px;align-items:center"><input class="campo" id="aDias" inputmode="numeric" style="max-width:110px"><span>dias depois do vencimento</span></div>
+        <h2 style="margin-top:18px">Privacidade dos clientes (LGPD)</h2>
+        <p class="dica">Depois desse tempo, o sistema apaga sozinho o telefone e o endereço dos clientes nos pedidos antigos de todas as lojas. O nome, os itens e os valores continuam (para relatórios e caixa). Quem ainda deve "a prazo" não é apagado. Coloque 0 para nunca apagar.</p>
+        <div class="linha-form" style="margin-top:8px;align-items:center"><input class="campo" id="aPrivMeses" inputmode="numeric" style="max-width:110px"><span>meses depois do pedido</span></div>
         <h2 style="margin-top:18px">Metas</h2>
         <div class="grade-form">
           <div><label>Meta de lojas pagando</label><input class="campo" id="aMetaLojas" inputmode="numeric" placeholder="Ex.: 20"></div>
@@ -364,9 +368,9 @@
 
 <div class="toast escondido" id="toast"></div>
 
-<script src="config.js?v=p24"></script>
+<script src="config.js?v=p26"></script>
 <script src="supabase.js?v=2.120.0"></script>
-<script src="comum.js?v=p24"></script>
-<script src="prisma.js?v=p24"></script>
+<script src="comum.js?v=p26"></script>
+<script src="prisma.js?v=p26"></script>
 </body>
 </html>

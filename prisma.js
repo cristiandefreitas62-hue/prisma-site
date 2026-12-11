@@ -55,6 +55,7 @@ async function carregar() {
     carregar.jaSuspendeu = true;
     const s = await banco.rpc("aplicar_suspensoes");
     if (s.data > 0) aviso(`⛔ ${s.data} loja${s.data > 1 ? "s" : ""} suspensa${s.data > 1 ? "s" : ""} por atraso na mensalidade`);
+    banco.rpc("limpar_dados_antigos").then(() => {}, () => {});   // privacidade: apaga contato de pedidos antigos
   }
   const [l, m, r, pg, fc, aj, pr, rc, ac] = await Promise.all([
     banco.from("lojas").select("*").order("nome"),
@@ -489,6 +490,14 @@ function abrirSenha(x) {
   $("janelaSenha").classList.remove("escondido");
 }
 $("lGerarSenha").onclick = () => { $("lSenha").value = gerarSenha(); };
+// CPF/CNPJ da ficha: escondido até tocar em "Mostrar" (volta a esconder sozinho em 20 segundos)
+let docTimer = null;
+$("fDocVer").onclick = () => {
+  const ver = $("fDoc").type === "password";
+  $("fDoc").type = ver ? "text" : "password"; $("fDocVer").textContent = ver ? "Esconder" : "Mostrar";
+  clearTimeout(docTimer);
+  if (ver) docTimer = setTimeout(() => { $("fDoc").type = "password"; $("fDocVer").textContent = "Mostrar"; }, 20000);
+};
 $("jsFechar").onclick = () => $("janelaSenha").classList.add("escondido");
 $("janelaSenha").addEventListener("click", e => { if (e.target.id === "janelaSenha") $("janelaSenha").classList.add("escondido"); });
 $("jsGerar").onclick = () => { $("jsSenha").value = gerarSenha(); $("jsPronto").classList.add("escondido"); };
@@ -593,7 +602,7 @@ async function abrirFicha(id, soAtualizar) {
   $("fTitulo").textContent = x.nome;
   $("fSub").textContent = `${x.plano} · ${Number(x.mensalidade) > 0 ? dinheiro(x.mensalidade) + " por mês" : "sem mensalidade"} · ${base}${x.slug}`;
   if (!soAtualizar) {
-    $("fDono").value = f.dono || ""; $("fTel").value = f.telefone ? telVisivel(f.telefone) : ""; $("fDoc").value = f.documento || "";
+    $("fDono").value = f.dono || ""; $("fTel").value = f.telefone ? telVisivel(f.telefone) : ""; $("fDoc").value = f.documento || ""; $("fDoc").type = "password"; $("fDocVer").textContent = "Mostrar";
     $("fInicio").value = f.inicio || ""; $("fEnd").value = f.endereco || ""; $("fObs").value = f.observacoes || ""; $("fNota").value = "";
   }
   $("fSuspender").textContent = x.suspensa ? "✅ Reativar loja" : "⛔ Suspender loja";
@@ -754,15 +763,17 @@ $("rLista").addEventListener("click", async e => {
    ========================================================= */
 function preencherAjustes() {
   $("aDias").value = ajustes.suspender_apos_dias ?? 0;
+  $("aPrivMeses").value = ajustes.apagar_dados_meses ?? 6;
   $("aMetaLojas").value = ajustes.meta_lojas || "";
   $("aMetaRec").value = Number(ajustes.meta_receita) ? String(ajustes.meta_receita).replace(".", ",") : "";
 }
 $("aSalvar").onclick = async () => {
   const d = { id: 1, suspender_apos_dias: Math.max(0, parseInt($("aDias").value, 10) || 0),
     meta_lojas: Math.max(0, parseInt($("aMetaLojas").value, 10) || 0), meta_receita: Math.max(0, num($("aMetaRec").value) || 0) };
+  if ("apagar_dados_meses" in ajustes) d.apagar_dados_meses = Math.max(0, Math.min(120, parseInt($("aPrivMeses").value, 10) || 0));
   const { error } = await banco.from("prisma_ajustes").upsert(d);
   if (error) return aviso(/prisma_ajustes|relation/i.test(error.message) ? "Falta rodar a atualização 4 no Supabase." : "Não deu certo.", true);
-  ajustes = d; aviso("Ajustes salvos ✅"); carregar.jaSuspendeu = false; carregar();
+  ajustes = Object.assign({}, ajustes, d); aviso("Ajustes salvos ✅"); carregar.jaSuspendeu = false; carregar();
 };
 
 iniciar();
