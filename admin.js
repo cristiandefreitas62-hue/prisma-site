@@ -195,6 +195,7 @@ $("salvarNovaSenha").onclick = async () => {
   if (s1 !== s2) return $("erroNovaSenha").textContent = "As duas senhas estão diferentes.";
   $("salvarNovaSenha").disabled = true;
   const { error } = await banco.auth.updateUser({ password: s1 });
+  if (!error) await banco.auth.signOut({ scope: "others" }).catch(() => {});   // senha nova: os outros aparelhos saem
   $("salvarNovaSenha").disabled = false;
   if (error) return $("erroNovaSenha").textContent = "O link venceu. Peça outro em \"Esqueci a senha\".";
   history.replaceState(null, "", location.pathname + location.search);
@@ -2269,6 +2270,7 @@ if ($("tsSalvar")) $("tsSalvar").onclick = async () => {
   if (s1 !== s2) return $("tsErro").textContent = "As duas senhas estão diferentes.";
   $("tsSalvar").disabled = true;
   const { error } = await banco.auth.updateUser({ password: s1 });
+  if (!error) await banco.auth.signOut({ scope: "others" }).catch(() => {});   // derruba os outros aparelhos que estavam logados
   $("tsSalvar").disabled = false;
   if (error) return $("tsErro").textContent = /same|different/i.test(error.message) ? "A senha nova precisa ser diferente da atual." : "Não deu para trocar agora. Saia, entre de novo e tente outra vez.";
   $("tsSenha").value = ""; $("tsSenha2").value = "";
