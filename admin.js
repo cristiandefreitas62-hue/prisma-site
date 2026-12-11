@@ -1,7 +1,7 @@
 /* Painel da loja (sistema Prisma) */
 let minhasLojas = [], lojaInfo = null;
 const $ = id => document.getElementById(id);
-let secaoAtual = "pedidos", pedidos = [], vistos = null, timer = null;
+let secaoAtual = "pedidos", pedidos = [], vistos = null, timer = null, timerRecados = null;
 let produtos = [], adicionais = [], cfg = {}, combos = [], itensCombo = [], editandoCombo = null;
 
 /* ---------- Ajudantes ---------- */
@@ -245,6 +245,7 @@ async function entrarPainel() {
   mostrarMensalidade();
   banco.rpc("registrar_acesso").then(() => {}, () => {});   // avisa a Prisma que a loja entrou
   mostrarAvisosPrisma();
+  clearInterval(timerRecados); timerRecados = setInterval(mostrarAvisosPrisma, 60000);   // recado novo aparece sozinho (confere a cada 1 minuto)
   carregarDespesas(true);
   mostrarBotaoSom(); setTimeout(conferirSomLiberado, 500);
 }
